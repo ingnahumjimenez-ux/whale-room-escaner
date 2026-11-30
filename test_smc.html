@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test SMC / ICT</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0e14;color:#e5e7eb;margin:0;padding:12px;font-size:14px}
+h2{margin:0 0 4px;font-size:19px}.mu{color:#8a9bb0;font-size:12px}
+button{background:#f59e0b;color:#1a1200;border:0;border-radius:10px;font-weight:800;font-size:15px;padding:11px 16px;width:100%;margin:10px 0}
+select{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:7px;font-size:13px;width:100%;margin-top:8px}
+.bar{height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:#f59e0b}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}th,td{padding:5px 3px;border-bottom:1px solid #1e293b;text-align:right}th:first-child,td:first-child{text-align:left;white-space:pre-wrap}th{color:#8a9bb0;font-weight:600;font-size:11px}
+.box{background:#111827;border:1px solid #243049;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.g{color:#86efac}.r{color:#fca5a5}.y{color:#fcd34d}
+h3{font-size:14.5px;margin:12px 0 2px}tr.base td{background:#172033}</style></head><body>
+<h2>🐋 Test SMC / ICT</h2>
+<div class="mu">Convierte en reglas fijas los conceptos SMC/ICT y los prueba con velas reales de Binance Futures (15 min · 45 días y 1 hora · 6 meses): <b>order block</b>, <b>FVG</b> y <b>OTE</b> después de una ruptura de estructura (BOS), y <b>barrido de liquidez + cambio de carácter (CHoCH)</b>. Cada idea se prueba con TP 2R y con TP en la liquidez, y con filtros de 4H, killzone y descuento/premium. Comisión 0.1 % ida y vuelta.</div>
+<select id="npar"><option value="40">40 pares (recomendado)</option><option value="25">25 pares (más rápido)</option></select>
+<button id="go">▶ Iniciar test</button>
+<div class="bar"><i id="pb"></i></div><div class="mu" id="st">Corre los dos modos seguidos (15–30 min). Deja la pantalla encendida y el teléfono cargando. Ábrelo desde tu página de GitHub, no dentro de Claude.</div>
+<div id="out"></div>
+<script>
+const alignOf=(tr,dir)=>!tr||tr==='flat'?0:((tr==='up')===(dir==='long')?1:-1);
+function atrSeries(K, p=14){
+  const out=new Array(K.length).fill(NaN); let sum=0;
+  for(let i=1;i<K.length;i++){
+    const tr=Math.max(K[i].h-K[i].l, Math.abs(K[i].h-K[i-1].c), Math.abs(K[i].l-K[i-1].c));
+    if(i<=p){ sum+=tr; if(i===p) out[i]=sum/p; }
+    else out[i]=(out[i-1]*(p-1)+tr)/p;
+  }
+  return out;
+}
+function ema(vals, p){
+  const k=2/(p+1); const out=[]; let e=vals[0];
+  for(let i=0;i<vals.length;i++){ e = i===0?vals[0]:vals[i]*k+e*(1-k); out.push(e); }
+  return out;
+}
+function trendOf(K){
+  if(!K || K.length<60) return null;
+  const c=K.map(k=>k.c), n=c.length-1, e50=ema(c,50), e200=ema(c,Math.min(200,n));
+  const pts=(c[n]>e200[n])+(e50[n]>e200[n])+(e50[n]>e50[n-10]);
+  return pts>=2 && c[n]>e200[n] ? 'up' : pts<=1 && c[n]<e200[n] ? 'down' : 'flat';
+}
+const API='https://fapi.binance.com/fapi/v1/';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function J(u){ for(let a=0;a<4;a++){ try{ const r=await fetch(u); if(r.ok) return await r.json(); if(r.status===429||r.status===418) await sleep(3000); }catch(e){} await sleep(700*(a+1)); } throw new Error('sin respuesta: '+u.split('?')[0]); }
+const MS={'15m':9e5,'1h':36e5,'4h':144e5};
+async function hist(sym,tf,need){ let out=[], end=null;
+  while(out.length<need){ const q=`klines?symbol=${sym}&interval=${tf}&limit=1500`+(end?`&endTime=${end}`:'');
+    const k=(await J(API+q)).map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})); if(!k.length) break;
+    out=k.concat(out); end=k[0].t-1; if(k.length<1500) break; await sleep(120); }
+  const now=Date.now(); return out.filter(k=>k.t+MS[tf]<=now).slice(-need); }
+function ctxSeries(C,tf){ const d=MS[tf], cache=new Map(); let j=0;
+  return T=>{ while(j+1<C.length&&C[j+1].t+d<=T) j++; if(!C.length||C[j].t+d>T) return null; if(cache.has(j)) return cache.get(j);
+    const v=j>=59?trendOf(C.slice(Math.max(0,j-249),j+1)):null; cache.set(j,v); return v; }; }
+const FEE=0.1;
+// orden límite (o a mercado si wait=0), stop, TP; máximo 'hold' velas
+function sim(K,t,dir,entry,stop,tp,wait,hold){
+  const sh=dir==='short'; let i=t+1;
+  if(wait>0){ let f=false; for(;i<=Math.min(K.length-1,t+wait);i++){ const k=K[i]; if(sh?k.h>=entry:k.l<=entry){ f=true; if(sh?k.h>=stop:k.l<=stop) return {R:-1-FEE/100*entry/Math.abs(entry-stop),w:false,end:i,t:K[i].t}; i++; break; } if(sh?k.l<=tp:k.h>=tp) return null; } if(!f) return null; }
+  const risk=Math.abs(entry-stop); if(!(risk>0)) return null; const feeR=FEE/100*entry/risk, mv=p=>(sh?entry-p:p-entry)/risk, end=Math.min(K.length-1,i+hold);
+  for(;i<=end;i++){ const k=K[i]; if(sh?k.h>=stop:k.l<=stop) return {R:-1-feeR,w:false,end:i,t:K[t].t}; if(sh?k.l<=tp:k.h>=tp) return {R:mv(tp)-feeR,w:true,end:i,t:K[t].t}; }
+  const R=mv(K[end].c)-feeR; return {R,w:R>0,end,t:K[t].t};
+}
+const G={}; const add=(g,x)=>{ if(x) (G[g]=G[g]||[]).push(x); };
+const avg=(a,f)=>a.reduce((s,x)=>s+f(x),0)/a.length;
+function st(k){ const a=G[k]; return a&&a.length? {n:a.length,w:avg(a,x=>x.w?1:0),r:avg(a,x=>x.R)} : null; }
+function row(name,k,cls){ const s=st(k); if(!s) return `<tr class="${cls||''}"><td>${name}</td><td>0</td><td>—</td><td>—</td></tr>`; const c=s.r>0.05?'g':s.r<-0.05?'r':'y';
+  return `<tr class="${cls||''}"><td>${name}</td><td>${s.n}</td><td>${Math.round(s.w*100)}%</td><td class="${c}">${s.r>=0?'+':''}${s.r.toFixed(2)}</td></tr>`; }
+const TH='<tr><th>Grupo</th><th>Ops</th><th>Gana</th><th>R prom.</th></tr>';
+const STR=[['ob','Order block (retesteo tras BOS)'],['fvg','FVG (retesteo tras BOS)'],['ote','OTE 62–79 % (retroceso tras BOS)'],['sw','Barrido de liquidez + CHoCH']];
+function report(M){
+  let h='';
+  for(const m of M){ if(!m.done) continue; const P=m.key+'|';
+    const T=(t,rows,note)=>`<h3>${t}</h3>${note?`<div class="mu">${note}</div>`:''}<table>${TH}${rows.join('')}</table>`;
+    h+=`<div class="box"><b>${m.label}</b> · ${m.done}/${m.total} pares</div>`;
+    h+=T('1 · Cada concepto, sin filtros',STR.flatMap(([k,n])=>[row(n+' · TP 2R',P+k+':2r'),row('   · TP en la liquidez',P+k+':liq')]),'BOS = ruptura de estructura (cierre más allá del último máximo/mínimo). Stop detrás del origen de la zona.');
+    h+=T('2 · Con filtros (TP 2R)',STR.flatMap(([k,n])=>[row(n,P+k+':2r','base'),row('   + 4H a favor',P+k+':f4'),row('   + killzone (Londres / Nueva York)',P+k+':kz'),row('   + descuento / premium',P+k+':pd'),row('   + 4H a favor + killzone',P+k+':f4kz')]),'Killzone = entrada entre 1–4 a. m. o 6–9 a. m. hora de El Salvador. Descuento = LONG en la mitad baja del rango de 100 velas (premium para SHORT).');
+    h+=T('3 · Por mitades (4H a favor, TP 2R)',STR.flatMap(([k,n])=>[row(n+' · 1ª mitad',P+k+':f4:h1'),row('   · 2ª mitad',P+k+':f4:h2')]));
+  }
+  const L=[];
+  for(const m of M){ if(!m.done) continue; const P=m.key+'|';
+    for(const [k,n] of STR) for(const [f,fn] of [['2r','sin filtro'],['f4','4H a favor'],['f4kz','4H + killzone']]){ const s=st(P+k+':'+f); if(!s||s.n<30) continue;
+      const h1=f==='f4'?st(P+k+':f4:h1'):null, h2=f==='f4'?st(P+k+':f4:h2'):null, ok=s.r>=0.10&&(!h1||h1.r>-0.05)&&(!h2||h2.r>-0.05);
+      if(s.r>=0.05||ok) L.push(`<b>${m.label}</b> · ${n} (${fn}): ${s.r>=0?'+':''}${s.r.toFixed(2)} R · gana ${Math.round(s.w*100)} % · ${s.n} ops${h1&&h2?` · mitades ${h1.r.toFixed(2)} / ${h2.r.toFixed(2)}`:''} → ${ok?'<b class="g">✅ con ventaja</b>':'<b class="y">≈ dudoso</b>'}`); } }
+  h+=`<div class="box"><b>Resumen</b><br>${L.length?L.join('<br>'):'Ningún concepto SMC/ICT llegó a +0.05 R por operación con 30 o más operaciones.'}<br><span class="mu">"Con ventaja" = al menos +0.10 R por operación y ninguna mitad pierde más de 0.05 R. Referencia: v3 tal como está ≈ +0.03 R (escalonado).</span></div>`;
+  $('out').innerHTML=h;
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('go').textContent='Probando…'; for(const k in G) delete G[k];
+  const npar=+$('npar').value;
+  const M=[{key:'m15',tf:'15m',days:45,label:'15 min · 45 días',done:0},{key:'h1',tf:'1h',days:180,label:'1 hora · 6 meses',done:0}];
+  try{
+    $('st').textContent='Leyendo pares de Binance Futures…';
+    const [info,tick]=await Promise.all([J(API+'exchangeInfo'),J(API+'ticker/24hr')]);
+    const vol=new Map(tick.map(t=>[t.symbol,+t.quoteVolume]));
+    const STB=new Set(['USDC','FDUSD','TUSD','BUSD','USDP','DAI','EUR','USDE']);
+    const uni=info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.contractType==='PERPETUAL'&&!STB.has(s.baseAsset)&&!/TRAD/i.test(String(s.underlyingSubType||''))&&!/EQUIT|COMMOD/i.test(String(s.underlyingType||'')))
+      .map(s=>s.symbol).sort((a,b)=>(vol.get(b)||0)-(vol.get(a)||0)).slice(0,npar);
+    M.forEach(m=>m.total=uni.length);
+    for(const m of M){
+      const tf=m.tf, P=m.key+'|', bars=Math.round(m.days*864e5/MS[tf])+150, WAIT=tf==='15m'?32:12, HOLD=tf==='15m'?192:72, k=3;
+      let tMid=null;
+      for(const sym of uni){
+        try{
+          $('st').textContent=`${m.label}: ${sym} (${m.done+1}/${uni.length})…`; $('pb').style.width=(((m.key==='h1'?1:0)+m.done/uni.length)/2*100)+'%';
+          const K=await hist(sym,tf,bars), C4=await hist(sym,'4h',m.days*6+260), s4=ctxSeries(C4,'4h'), A=atrSeries(K,14);
+          if(K.length<300){ m.done++; continue; } if(tMid==null) tMid=K[Math.floor((150+K.length)/2)].t;
+          let SH=null, SL=null; const busy={}; let swp=null;
+          const take=(key,t,dir,e,s,tpLiq,wait)=>{   // registra una idea con TP 2R y TP en la liquidez
+            if(t<=(busy[key]||-1)) return; const sh=dir==='short', risk=Math.abs(e-s); if(!(risk>0)||(sh?s<=e:s>=e)) return;
+            const tp2=sh?e-2*risk:e+2*risk, o=sim(K,t,dir,e,s,tp2,wait,HOLD); if(!o){ busy[key]=t+Math.max(4,wait); return; }
+            busy[key]=o.end; const T=K[t].t+MS[tf], h4=s4(T), f4=alignOf(h4,dir)>0, hr=new Date(T).getUTCHours(), kz=(hr>=7&&hr<10)||(hr>=12&&hr<15);
+            let lo=Infinity,hi=-Infinity; for(let j=Math.max(0,t-99);j<=t;j++){ lo=Math.min(lo,K[j].l); hi=Math.max(hi,K[j].h); } const pd= sh? e>(lo+hi)/2 : e<(lo+hi)/2;
+            const hf=K[t].t<tMid?'h1':'h2';
+            add(P+key+':2r',o); if(f4){ add(P+key+':f4',o); add(P+key+':f4:'+hf,o); } if(kz) add(P+key+':kz',o); if(pd) add(P+key+':pd',o); if(f4&&kz) add(P+key+':f4kz',o);
+            if(tpLiq&&(sh?tpLiq<e:tpLiq>e)&&Math.abs(tpLiq-e)/risk>=1){ const o2=sim(K,t,dir,e,s,tpLiq,wait,HOLD); if(o2) add(P+key+':liq',o2); } };
+          for(let t=2*k+20;t<K.length-3;t++){
+            if(t%300===0) await sleep(0);
+            const atr=A[t]||A[t-1]; if(!atr) continue; const j=t-k;
+            let isH=true,isL=true; for(let q=j-k;q<=j+k;q++){ if(K[q].h>K[j].h) isH=false; if(K[q].l<K[j].l) isL=false; }
+            const prevSH=SH, prevSL=SL;
+            if(isH) SH={i:j,p:K[j].h,br:false}; if(isL) SL={i:j,p:K[j].l,br:false};
+            const c=K[t].c;
+            // ---- BOS alcista y bajista: OB, FVG y OTE
+            for(const dir of ['long','short']){ const sh=dir==='short', S=sh?SL:SH; if(!S||S.br) continue;
+              if(sh? c>=S.p : c<=S.p) continue; S.br=true;
+              let o=S.i; for(let q=S.i;q<=t;q++){ if(sh? K[q].h>K[o].h : K[q].l<K[o].l) o=q; }     // origen del impulso
+              const L=sh?K[o].h:K[o].l, H=sh?Math.min(...K.slice(o,t+1).map(x=>x.l)):Math.max(...K.slice(o,t+1).map(x=>x.h)), liq=(sh?prevSL:prevSH)&&null;
+              const opp=(()=>{ let v=null; for(let q=t-1;q>=Math.max(0,t-150);q--){ const x=sh?K[q].l:K[q].h; if(sh? x<H : x>H){ v=x; break; } } return v; })();   // siguiente liquidez más allá del impulso
+              // order block: última vela contraria antes del impulso
+              let ob=-1; for(let q=o;q>=Math.max(0,o-5);q--){ if(sh? K[q].c>K[q].o : K[q].c<K[q].o){ ob=q; break; } }
+              if(ob>=0){ const e=sh?K[ob].l:K[ob].h, s=sh?K[ob].h+0.2*atr:K[ob].l-0.2*atr; take('ob',t,dir,e,s,opp||H,WAIT); }
+              // FVG dentro del impulso (el más reciente)
+              for(let q=t;q>=o+2;q--){ if(sh? K[q-2].l>K[q].h : K[q-2].h<K[q].l){ const e=sh?K[q].h:K[q].l, s=sh?L+0.2*atr:L-0.2*atr; take('fvg',t,dir,e,s,opp||H,WAIT); break; } }
+              // OTE: 70.5 % del impulso
+              const e=sh? H+0.705*(L-H) : H-0.705*(H-L), s=sh?L+0.2*atr:L-0.2*atr; take('ote',t,dir,e,s,sh? H-0.27*(L-H) : H+0.27*(H-L),WAIT);
+            }
+            // ---- barrido de liquidez + CHoCH
+            if(prevSL&&K[t].l<prevSL.p&&c>prevSL.p) swp={dir:'long',ext:K[t].l,lvl:Math.max(...K.slice(Math.max(0,t-10),t).map(x=>x.h)),t,liq:prevSH?prevSH.p:null};
+            if(prevSH&&K[t].h>prevSH.p&&c<prevSH.p) swp={dir:'short',ext:K[t].h,lvl:Math.min(...K.slice(Math.max(0,t-10),t).map(x=>x.l)),t,liq:prevSL?prevSL.p:null};
+            if(swp&&t>swp.t){ if(t-swp.t>12) swp=null; else { const sh=swp.dir==='short';
+              if(sh? c<swp.lvl : c>swp.lvl){ const s=sh?swp.ext+0.2*atr:swp.ext-0.2*atr; take('sw',t,swp.dir,c,s,swp.liq,0); swp=null; } } }
+          }
+        }catch(e){ console.log(sym,e); }
+        m.done++; report(M); await sleep(40);
+      }
+    }
+    $('pb').style.width='100%'; $('st').textContent='✅ Test SMC/ICT terminado. Toma captura de todos los resultados.'; report(M);
+  }catch(e){ $('st').textContent='❌ '+(e.message||e); }
+  $('go').disabled=false; $('go').textContent='▶ Repetir test';
+};
+
+</script></body></html>
