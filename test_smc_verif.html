@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test SMC / ICT</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0e14;color:#e5e7eb;margin:0;padding:12px;font-size:14px}
+h2{margin:0 0 4px;font-size:19px}.mu{color:#8a9bb0;font-size:12px}
+button{background:#f59e0b;color:#1a1200;border:0;border-radius:10px;font-weight:800;font-size:15px;padding:11px 16px;width:100%;margin:10px 0}
+select{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:7px;font-size:13px;width:100%;margin-top:8px}
+.bar{height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:#f59e0b}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}th,td{padding:5px 3px;border-bottom:1px solid #1e293b;text-align:right}th:first-child,td:first-child{text-align:left;white-space:pre-wrap}th{color:#8a9bb0;font-weight:600;font-size:11px}
+.box{background:#111827;border:1px solid #243049;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.g{color:#86efac}.r{color:#fca5a5}.y{color:#fcd34d}
+h3{font-size:14.5px;margin:12px 0 2px}tr.base td{background:#172033}</style></head><body>
+<h2>🐋 Verificación · Barrido + CHoCH</h2>
+<div class="mu">Comprueba con más historia y pares nuevos la mejor idea del test SMC: <b>barrido de liquidez + CHoCH con 4H a favor en 15 min</b> (antes +0.33 R en 45 días). Prueba por cuartos, 5 formas de salir, LONG/SHORT y BTC. Entrada a mercado al cierre de la vela del CHoCH, stop detrás de la mecha del barrido + 0.2 ATR. Comisión 0.1 %.</div>
+<select id="dias"><option value="120">4 meses (recomendado)</option><option value="90">3 meses (más rápido)</option></select>
+<button id="go">▶ Iniciar verificación</button>
+<div class="bar"><i id="pb"></i></div><div class="mu" id="st">80 pares: 1–40 son los del test anterior y 41–80 son nuevos. Tarda 25–40 min. Deja la pantalla encendida y el teléfono cargando. Ábrelo desde tu página de GitHub, no dentro de Claude.</div>
+<div id="out"></div>
+<script>
+const alignOf=(tr,dir)=>!tr||tr==='flat'?0:((tr==='up')===(dir==='long')?1:-1);
+function atrSeries(K, p=14){
+  const out=new Array(K.length).fill(NaN); let sum=0;
+  for(let i=1;i<K.length;i++){
+    const tr=Math.max(K[i].h-K[i].l, Math.abs(K[i].h-K[i-1].c), Math.abs(K[i].l-K[i-1].c));
+    if(i<=p){ sum+=tr; if(i===p) out[i]=sum/p; }
+    else out[i]=(out[i-1]*(p-1)+tr)/p;
+  }
+  return out;
+}
+function ema(vals, p){
+  const k=2/(p+1); const out=[]; let e=vals[0];
+  for(let i=0;i<vals.length;i++){ e = i===0?vals[0]:vals[i]*k+e*(1-k); out.push(e); }
+  return out;
+}
+function trendOf(K){
+  if(!K || K.length<60) return null;
+  const c=K.map(k=>k.c), n=c.length-1, e50=ema(c,50), e200=ema(c,Math.min(200,n));
+  const pts=(c[n]>e200[n])+(e50[n]>e200[n])+(e50[n]>e50[n-10]);
+  return pts>=2 && c[n]>e200[n] ? 'up' : pts<=1 && c[n]<e200[n] ? 'down' : 'flat';
+}
+const API='https://fapi.binance.com/fapi/v1/';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function J(u){ for(let a=0;a<4;a++){ try{ const r=await fetch(u); if(r.ok) return await r.json(); if(r.status===429||r.status===418) await sleep(3000); }catch(e){} await sleep(700*(a+1)); } throw new Error('sin respuesta: '+u.split('?')[0]); }
+const MS={'15m':9e5,'1h':36e5,'4h':144e5};
+async function hist(sym,tf,need){ let out=[], end=null;
+  while(out.length<need){ const q=`klines?symbol=${sym}&interval=${tf}&limit=1500`+(end?`&endTime=${end}`:'');
+    const k=(await J(API+q)).map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})); if(!k.length) break;
+    out=k.concat(out); end=k[0].t-1; if(k.length<1500) break; await sleep(120); }
+  const now=Date.now(); return out.filter(k=>k.t+MS[tf]<=now).slice(-need); }
+function ctxSeries(C,tf){ const d=MS[tf], cache=new Map(); let j=0;
+  return T=>{ while(j+1<C.length&&C[j+1].t+d<=T) j++; if(!C.length||C[j].t+d>T) return null; if(cache.has(j)) return cache.get(j);
+    const v=j>=59?trendOf(C.slice(Math.max(0,j-249),j+1)):null; cache.set(j,v); return v; }; }
+const FEE=0.1;
+// entrada a mercado al cierre de t; stop; TP en tpR; be = mover stop a entrada al tocar 1R
+function sim(K,t,dir,entry,stop,tpR,be,hold){
+  const sh=dir==='short', risk=Math.abs(entry-stop); if(!(risk>0)) return null;
+  const feeR=FEE/100*entry/risk, tp=sh?entry-tpR*risk:entry+tpR*risk, r1=sh?entry-risk:entry+risk, end=Math.min(K.length-1,t+hold); let st=stop, moved=false;
+  for(let i=t+1;i<=end;i++){ const k=K[i];
+    if(sh?k.h>=st:k.l<=st){ const R=moved?0:-1; return {R:R-feeR,w:false,end:i}; }
+    if(sh?k.l<=tp:k.h>=tp) return {R:tpR-feeR,w:true,end:i};
+    if(be&&!moved&&(sh?k.l<=r1:k.h>=r1)){ st=entry; moved=true; } }
+  const R=(sh?entry-K[end].c:K[end].c-entry)/risk-feeR; return {R,w:R>0,end};
+}
+const G={}; const add=(g,x)=>{ if(x) (G[g]=G[g]||[]).push(x); };
+const avg=(a,f)=>a.reduce((s,x)=>s+f(x),0)/a.length;
+function st(k){ const a=G[k]; return a&&a.length? {n:a.length,w:avg(a,x=>x.w?1:0),r:avg(a,x=>x.R)} : null; }
+function row(name,k,cls){ const s=st(k); if(!s) return `<tr class="${cls||''}"><td>${name}</td><td>0</td><td>—</td><td>—</td></tr>`; const c=s.r>0.05?'g':s.r<-0.05?'r':'y';
+  return `<tr class="${cls||''}"><td>${name}</td><td>${s.n}</td><td>${Math.round(s.w*100)}%</td><td class="${c}">${s.r>=0?'+':''}${s.r.toFixed(2)}</td></tr>`; }
+const TH='<tr><th>Grupo</th><th>Ops</th><th>Gana</th><th>R prom.</th></tr>';
+const VAR=[['tp15','TP 1.5R'],['tp2','TP 2R (el del test)'],['tp3','TP 3R'],['be2','TP 2R + stop a entrada en 1R'],['be3','TP 3R + stop a entrada en 1R']];
+const SETS=[['A','Pares 1–40 (los del test anterior)'],['B','Pares 41–80 (nuevos)']];
+function report(info){
+  const T=(t,rows,note)=>`<h3>${t}</h3>${note?`<div class="mu">${note}</div>`:''}<table>${TH}${rows.join('')}</table>`;
+  let h=`<div class="box">${info}</div>`;
+  h+=T('1 · Base: barrido + CHoCH, 4H a favor, TP 2R',[row('Todos los pares','all:tp2','base'),row('   sin filtro 4H (referencia)','nof:tp2'),...SETS.map(([k,n])=>row('   '+n,k+':tp2'))]);
+  h+=T('2 · Por cuartos (≈ 1 mes cada uno)',[1,2,3,4].flatMap(q=>[row(q+'º cuarto · todos','q'+q+':tp2'),...SETS.map(([k,n])=>row('   '+n.split(' (')[0],k+':q'+q))]),'Si los cuatro cuartos ganan, la ventaja no depende de una sola racha del mercado.');
+  h+=T('3 · Variantes de salida',VAR.map(([k,n])=>row(n,'all:'+k,k==='tp2'?'base':'')),'Mismas entradas, solo cambia cómo se sale.');
+  h+=T('4 · Dirección y BTC (TP 2R)',[row('LONG','long:tp2'),row('SHORT','short:tp2'),row('BTC a favor','btcF:tp2'),row('BTC lateral','btcN:tp2'),row('BTC en contra','btcC:tp2')]);
+  // resumen
+  const b=st('all:tp2'), q=[1,2,3,4].map(i=>st('q'+i+':tp2')), sA=st('A:tp2'), sB=st('B:tp2');
+  let L=[];
+  if(b){ const qs=q.map(x=>x?x.r:null), qpos=qs.filter(x=>x!=null&&x>0).length, qbad=qs.some(x=>x!=null&&x<-0.05);
+    L.push(`Base: <b>${b.r>=0?'+':''}${b.r.toFixed(2)} R</b> en ${b.n} operaciones · gana ${Math.round(b.w*100)} %`);
+    L.push(`Cuartos: ${qs.map(x=>x==null?'—':(x>=0?'+':'')+x.toFixed(2)).join(' / ')} (${qpos} de 4 positivos)`);
+    if(sA&&sB) L.push(`Pares 1–40: ${sA.r>=0?'+':''}${sA.r.toFixed(2)} · pares 41–80: ${sB.r>=0?'+':''}${sB.r.toFixed(2)}`);
+    let best=null; for(const [k,n] of VAR){ const s=st('all:'+k); if(s&&(!best||s.r>best.r)) best={...s,n2:n}; }
+    if(best) L.push(`Mejor salida: ${best.n2} (${best.r>=0?'+':''}${best.r.toFixed(2)} R)`);
+    const ok=b.r>=0.20&&qpos>=3&&!qbad&&(!sB||sB.r>=0.10);
+    L.push(ok?'<b class="g">✅ Se confirma: candidato para la app</b>':b.r>=0.10&&!qbad?'<b class="y">≈ Ventaja menor de lo que parecía</b>':'<b class="r">❌ No se confirma</b>');
+  }
+  h+=`<div class="box"><b>Resumen</b><br>${L.join('<br>')}<br><span class="mu">Se confirma si: base ≥ +0.20 R, al menos 3 de 4 cuartos positivos, ningún cuarto pierde más de 0.05 R y los pares nuevos ganan ≥ +0.10 R.</span></div>`;
+  $('out').innerHTML=h;
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('go').textContent='Probando…'; for(const k in G) delete G[k];
+  const days=+$('dias').value, tf='15m', k=3, HOLD=192;
+  try{
+    $('st').textContent='Leyendo pares de Binance Futures…';
+    const [info,tick]=await Promise.all([J(API+'exchangeInfo'),J(API+'ticker/24hr')]);
+    const vol=new Map(tick.map(t=>[t.symbol,+t.quoteVolume]));
+    const STB=new Set(['USDC','FDUSD','TUSD','BUSD','USDP','DAI','EUR','USDE']);
+    const uni=info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.contractType==='PERPETUAL'&&!STB.has(s.baseAsset)&&!/TRAD/i.test(String(s.underlyingSubType||''))&&!/EQUIT|COMMOD/i.test(String(s.underlyingType||'')))
+      .map(s=>s.symbol).sort((a,b)=>(vol.get(b)||0)-(vol.get(a)||0)).slice(0,80);
+    $('st').textContent='Leyendo contexto de BTC…';
+    const b1=ctxSeries(await hist('BTCUSDT','1h',days*24+300),'1h'), b4=ctxSeries(await hist('BTCUSDT','4h',days*6+300),'4h');
+    const bars=Math.round(days*864e5/MS[tf])+150, t0=Date.now()-days*864e5, qLen=days*864e5/4;
+    let done=0;
+    for(let ip=0;ip<uni.length;ip++){ const sym=uni[ip], set=ip<40?'A':'B';
+      try{
+        $('st').textContent=`${sym} (${ip+1}/${uni.length})…`; $('pb').style.width=(ip/uni.length*100)+'%';
+        const K=await hist(sym,tf,bars), C4=await hist(sym,'4h',days*6+260), s4=ctxSeries(C4,'4h'), A=atrSeries(K,14);
+        if(K.length<400){ continue; }
+        let SH=null, SL=null, swp=null, busy=-1, busyN=-1;
+        for(let t=2*k+20;t<K.length-3;t++){
+          if(t%400===0) await sleep(0);
+          const atr=A[t]||A[t-1]; if(!atr) continue; const j=t-k;
+          let isH=true,isL=true; for(let q=j-k;q<=j+k;q++){ if(K[q].h>K[j].h) isH=false; if(K[q].l<K[j].l) isL=false; }
+          const prevSH=SH, prevSL=SL; if(isH) SH={i:j,p:K[j].h}; if(isL) SL={i:j,p:K[j].l};
+          const c=K[t].c;
+          if(prevSL&&K[t].l<prevSL.p&&c>prevSL.p) swp={dir:'long',ext:K[t].l,lvl:Math.max(...K.slice(Math.max(0,t-10),t).map(x=>x.h)),t};
+          if(prevSH&&K[t].h>prevSH.p&&c<prevSH.p) swp={dir:'short',ext:K[t].h,lvl:Math.min(...K.slice(Math.max(0,t-10),t).map(x=>x.l)),t};
+          if(!swp||t<=swp.t) continue; if(t-swp.t>12){ swp=null; continue; }
+          const dir=swp.dir, sh=dir==='short'; if(!(sh? c<swp.lvl : c>swp.lvl)) continue;
+          const stop=sh?swp.ext+0.2*atr:swp.ext-0.2*atr; swp=null;
+          const T=K[t].t+MS[tf]; if(K[t].t<t0) continue;
+          const f4=alignOf(s4(T),dir)>0;
+          // referencia sin filtro
+          if(t>busyN){ const o=sim(K,t,dir,c,stop,2,false,HOLD); if(o){ add('nof:tp2',o); busyN=o.end; } }
+          if(!f4||t<=busy) continue;
+          const B1=b1(T), B4=b4(T), bt=B1&&B4&&B1===B4?B1:'flat', ba=alignOf(bt,dir), bk=bt==='flat'?'btcN':ba>0?'btcF':'btcC';
+          const qi=Math.min(4,1+Math.floor((K[t].t-t0)/qLen));
+          const o2=sim(K,t,dir,c,stop,2,false,HOLD); if(!o2) continue; busy=o2.end;
+          for(const g of ['all',set,dir,bk]) add(g+':tp2',o2); add('q'+qi+':tp2',o2); add(set+':q'+qi,o2);
+          add('all:tp15',sim(K,t,dir,c,stop,1.5,false,HOLD)); add('all:tp3',sim(K,t,dir,c,stop,3,false,HOLD));
+          add('all:be2',sim(K,t,dir,c,stop,2,true,HOLD)); add('all:be3',sim(K,t,dir,c,stop,3,true,HOLD));
+        }
+      }catch(e){ console.log(sym,e); }
+      done++; report(`<b>15 min · ${days} días</b> · ${done}/${uni.length} pares`); await sleep(40);
+    }
+    $('pb').style.width='100%'; $('st').textContent='✅ Verificación terminada. Toma captura de todos los resultados.'; report(`<b>15 min · ${days} días</b> · ${done}/${uni.length} pares`);
+  }catch(e){ $('st').textContent='❌ '+(e.message||e); }
+  $('go').disabled=false; $('go').textContent='▶ Repetir test';
+};
+
+</script></body></html>
