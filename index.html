@@ -543,6 +543,8 @@ body.fabs-open #plusFab,body.fabs-open #fgFab,body.fabs-open #k1Fab,body.fabs-op
 .card .cbody .verd b{font-size:11px}
 .card .cbody .verd.full{white-space:normal}
 
+.card .cbody .histp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:10.5px;color:#94a3b8;margin-top:-2px}.card .cbody .histp span{min-width:0;text-align:center;background:#111a2e;border:1px solid #243049;color:#cbd5e1;border-radius:8px;padding:2px 3px;font-size:10px;line-height:1.25}.card .cbody .histp span b{display:block;font-weight:700;white-space:nowrap}.card .cbody .histp span.sl{background:#dc2626;border-color:#dc2626}.card .cbody .histp span.sl b,.card .cbody .histp span.sl i{color:#fff}
+.card .cbody .histp span i{display:block;font-style:normal;color:#86efac;font-size:9.5px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .cbody .ctxline{display:flex;align-items:center;gap:5px;border-top:1px solid #1e293b;padding-top:7px;position:relative}
 .card .cbody .ctxline .ctxrow{border:0;padding:0;flex:none;flex-wrap:nowrap;gap:3px}
 .card .cbody .ctxline .ctxrow .lbl{display:none}
@@ -2835,12 +2837,17 @@ async function trendFor(market, sym, tf){
 }
 // ajuste de puntaje: [a favor, en contra]
 const CTX_ADJ={h4:[5,-10], h1:[3,-5], btc:[3,-7]};
+// Test 1 de v3 (nov 2026): solo cuenta la tendencia de temporalidades MAYORES que la de la señal, más BTC
+const TF_MIN={'15m':15,'30m':30,'1h':60,'2h':120,'4h':240,'6h':360,'8h':480,'12h':720,'1d':1440,'3d':4320,'1w':10080};
+function ctxCounts(r,key){ if(key==='btc') return r.symbol!=='BTCUSDT'; const m=TF_MIN[r.tf]||15; return key==='h1'? m<60 : key==='h4'? m<240 : true; }
+// probabilidad histórica de las ✅ (test 1, 50 pares): % que llega a cada objetivo antes del stop
+const HIST_PROB={'15m':{t1:65,t2:39,t3:25,t5:11,txt:'objetivo T3 · si no llega, cerrar a las 48 h'},'1h':{t1:65,t2:39,t3:25,t5:11,txt:'objetivo T3–T5 · si no llega, cerrar a las 72 h'}};
 const alignOf=(tr,dir)=>!tr||tr==='flat'?0:((tr==='up')===(dir==='long')?1:-1);
 function applyContext(r){
   if(r.baseScore==null) r.baseScore=r.score;
   const c=r.ctx||{}; let adj=0;
   const add=(key,tr)=>{ const a=alignOf(tr,r.dir); adj+= a>0?CTX_ADJ[key][0]:a<0?CTX_ADJ[key][1]:0; };
-  add('h4',c.h4); add('h1',c.h1); if(r.symbol!=='BTCUSDT') add('btc',c.btc);
+  if(ctxCounts(r,'h4')) add('h4',c.h4); if(ctxCounts(r,'h1')) add('h1',c.h1); if(ctxCounts(r,'btc')) add('btc',c.btc);
   r.score=Math.max(0,Math.min(100,r.baseScore+adj)); r.ctxAdj=r.score-r.baseScore;
 }
 async function enrichContext(cfg, list=state.results, fresh=true){
@@ -2872,7 +2879,8 @@ function ctxChip(lbl,tr,dir){ if(!tr) return '';
   return `<span class="cx ${a>0?'ok':a<0?'no':'mid'}" title="${lbl}: ${TR_TXT[tr].slice(3).toLowerCase()} · ${t}">${lbl} ${a>0?'🟢':a<0?'🔴':'🟡'}</span>`; }
 function cardCtxRow(r){
   const c=r.ctx; if(!c) return '';   // el aviso de calendario va solo arriba, en el semáforo
-  return `<div class="ctxrow"><span class="lbl">Contexto</span>${ctxChip('4H',c.h4,r.dir)+ctxChip('1H',c.h1,r.dir)+(r.symbol!=='BTCUSDT'?ctxChip('₿ BTC',c.btc,r.dir):'')}</div>`;
+  const off=(k,html)=>ctxCounts(r,k)?html:html.replace('class="cx','style="text-decoration:line-through;opacity:.45" title="No cuenta: no es mayor que la temporalidad de la señal" class="cx');
+  return `<div class="ctxrow"><span class="lbl">Contexto</span>${off('h4',ctxChip('4H',c.h4,r.dir))+off('h1',ctxChip('1H',c.h1,r.dir))+(r.symbol!=='BTCUSDT'?ctxChip('₿ BTC',c.btc,r.dir):'')}</div>`;
 }
 /* ---- Modo del día (Miedo y Codicia + BTC.D + ETH/BTC) y veredicto por tarjeta ---- */
 let modoTipOpen=false, modoKey='';
@@ -2928,19 +2936,22 @@ function renderModo(){
 function verdictOf(r){
   const c=r.ctx; if(!c) return null;
   const M=modoOf(), isBtc=r.symbol==='BTCUSDT';
-  const tf=[['4H',c.h4],['1H',c.h1]].concat(isBtc?[]:[['BTC',c.btc]]);
-  const against=tf.filter(([,t])=>t && alignOf(t,r.dir)<0).map(([l])=>l);
+  const tf=[['4H','h4',c.h4],['1H','h1',c.h1]].concat(isBtc?[]:[['BTC','btc',c.btc]]).filter(([,k])=>ctxCounts(r,k));
+  const against=tf.filter(([,,t])=>t && alignOf(t,r.dir)<0).map(([l])=>l);
   const modeAg = M && !isBtc && ((M.k==='def' && r.dir==='long') || (M.k==='alts' && r.dir==='short'));
   const n=against.length+(modeAg?1:0);
   const why=against.map(l=>l==='BTC'?'BTC en contra':'contra '+l).concat(modeAg?[M.k==='def'?'modo defensivo':'modo a favor de alts']:[]);
-  if((against.includes('BTC') && against.includes('4H')) || n>=3)
-    return ['no','⛔ NO LA TOMES', why.join(' · ')];
-  if(n===0) return ['go','✅ TÓMALA', r.dir==='long' && M && M.k==='alts' ? 'dinero normal · puedes buscar T5+' : 'dinero normal · parcial en T1'];
-  return ['mid','⚠️ SOLO PEQUEÑA', '½ dinero · salir en T1–T2 · '+why[0]];
+  if(against.includes('4H')) return ['no','⛔ NO LA TOMES', why.join(' · ')+' · en el test estas señales perdieron'];   // A
+  if(against.length>=2) return ['no','⛔ NO LA TOMES', why.join(' · ')];
+  const H=HIST_PROB[r.tf];
+  if(n===0) return ['go','✅ TÓMALA', H? H.txt : 'objetivo T3–T5 · sin prueba en esta temporalidad'];          // C
+  if(against.length===1) return ['mid','⚠️ SIN VENTAJA', 'en el test quedaron en cero · mejor esperar una ✅ · '+why.join(' · ')];   // E
+  return ['mid','⚠️ SOLO PEQUEÑA', '½ dinero · '+why[0]+' (el modo no está en el test)'];
 }
 function verdictRow(r){ const v=verdictOf(r); if(!v) return '';
-  const t=v[2].replace('salir en T1–T2','T1–T2').replace('dinero normal · parcial en T1','normal · parcial T1').replace('dinero normal · puedes buscar T5+','normal · busca T5+').replace('modo a favor de alts','modo alts');
-  return `<div class="verd ${v[0]}" title="${v[1]} · ${v[2]}" onclick="this.classList.toggle('full')"><b>${v[1]}</b><span>· ${t}</span></div>`; }
+  const t=v[2].replace('modo a favor de alts','modo alts');
+  const H=HIST_PROB[r.tf], pr= v[0]==='go' ? `<div class="histp" title="Probabilidad histórica (test 1 de v3, ${TF_LABEL[r.tf]||r.tf}) de llegar a cada objetivo antes del stop">${H?[[1,H.t1],[2,H.t2],[3,H.t3],[5,H.t5]].map(([k,pc])=>{ const t=r.targets&&r.targets[k-1]; return `<span><b>T${k} ${pc} %</b><i>${t?fmt(t.p,r.d):'—'}</i></span>`; }).join('')+`<span class="sl" title="Stop de la tarjeta: el mismo con el que se midieron los %"><b>SL</b><i>${fmt(r.stop,r.d)}</i></span>`:'<span>sin prueba</span>'}</div>` : '';   // D
+  return `<div class="verd ${v[0]}" title="${v[1]} · ${v[2]}" onclick="this.classList.toggle('full')"><b>${v[1]}</b><span>· ${t}</span></div>${pr}`; }
 async function modoRefresh(){
   try{ if(!fgData) await fgRefresh(false); await fgLoadDec(false); }catch(e){}
   const M=modoOf(), k=M?M.k:'';
