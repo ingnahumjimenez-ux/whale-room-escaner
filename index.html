@@ -603,6 +603,9 @@ body.fabs-open #rgFab{opacity:1;pointer-events:auto;transform:none}
 #rgPanel .rgvd.go{background:#052e16;border:1px solid #22c55e}#rgPanel .rgvd.go b{color:#86efac}#rgPanel .rgvd.mid{background:#2a2306;border:1px solid #f59e0b}#rgPanel .rgvd.mid b{color:#fcd34d}#rgPanel .rgvd.no{background:#2a0b0b;border:1px solid #ef4444}#rgPanel .rgvd.no b{color:#fca5a5}#rgPanel .rgvd.wt{background:#111a2e;border:1px solid #334155}#rgPanel .rgvd.wt b{color:#cbd5e1}
 #rgPanel .rgkv{display:grid;grid-template-columns:78px minmax(0,1fr);gap:2px 8px;font-size:11.5px;border-top:1px solid #1e293b;padding-top:6px;font-variant-numeric:tabular-nums}#rgPanel .rgkv b{color:#8a9bb0;font-weight:500}#rgPanel .rgkv span{overflow-wrap:anywhere}
 #rgPanel .rgpx{color:#fff;font-weight:800;padding:1px 8px;border-radius:6px;font-size:12.5px}
+#rgSug{display:none;position:absolute;left:0;right:0;top:38px;z-index:5;background:#111827;border:1px solid #243049;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.5)}#rgSug.open{display:block}
+#rgSug .it{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:13px}#rgSug .it:last-child{border-bottom:0}#rgSug .it.on,#rgSug .it:active{background:#123b38}
+#rgSug .it b{color:#fde047;font-weight:700}#rgSug .it .q{color:#94a3b8;font-size:11px}#rgSug .it .v{margin-left:auto;color:#94a3b8;font-size:11px}#rgSug .hl{background:#14b8a6;color:#042f2e;border-radius:3px}#rgSug .tg{font-size:10px;padding:1px 6px;border-radius:5px;background:#123b38;color:#99f6e4}
 #rgPanel .rgsec{font-size:11px;color:#94a3b8;margin:12px 2px 2px}
 
 /* ===== Burbuja TradFi ===== */
@@ -908,7 +911,8 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
   <div class="cats" id="rgCats"><button data-f="all" class="on">Todos</button><button data-f="rango">▭ Rango</button><button data-f="canal">▱ Canal</button><button data-f="tri">◁ Triáng.</button></div>
   <div class="sum" id="rgSum"></div>
   <div class="b3"><button class="primary" id="rgGo">▶ Escanear</button><button class="ghost" id="rgStop" disabled>■ Detener</button><button class="ghost" id="rgUnBtn">🔍 Un par</button></div>
-  <div class="onerow" id="rgOneRow"><input id="rgSym" placeholder="Par, ej. SOLUSDT" autocomplete="off"><button class="primary" id="rgOneGo">Analizar</button></div>
+  <div class="onerow" id="rgOneRow"><div style="flex:1;position:relative;display:flex"><input id="rgSym" placeholder="Escribe el par, ej. SOL" autocomplete="off" autocapitalize="characters" spellcheck="false"><div id="rgSug"></div></div><button class="primary" id="rgOneGo">Analizar</button></div>
+  <div class="pst" id="rgSugNote" style="display:none;margin-top:-2px">Toca un par para analizarlo de una vez · ordenados por volumen</div>
   <div class="pst" id="rgSt">Toca ▶ Escanear. Tarda 1–2 minutos.</div>
   <div id="rgList"></div>
 </div></div>
@@ -5087,7 +5091,29 @@ async function rgUno(){
   $('rgPanel').addEventListener('click',e=>{ if(e.target.id==='rgPanel') $('rgPanel').classList.remove('open'); });
   $('rgGo').onclick=rgScan; $('rgStop').onclick=()=>{ RG.abort=true; $('rgStop').disabled=true; };
   $('rgUnBtn').onclick=()=>{ const o=$('rgOneRow'); o.classList.toggle('open'); if(o.classList.contains('open')) $('rgSym').focus(); };
-  $('rgOneGo').onclick=rgUno; $('rgSym').addEventListener('keydown',e=>{ if(e.key==='Enter') rgUno(); });
+  $('rgOneGo').onclick=()=>{ rgSugHide(); rgUno(); };
+  // sugerencias de pares mientras se escribe
+  let SUG={list:null,loading:null,items:[],sel:-1};
+  const rgSugHide=()=>{ $('rgSug').classList.remove('open'); $('rgSugNote').style.display='none'; SUG.sel=-1; };
+  window.rgSugHide=rgSugHide;
+  const loadUni=()=> SUG.list? Promise.resolve(SUG.list) : (SUG.loading||(SUG.loading=getUniverse('futures',0).then(u=>{ SUG.list=u.map(x=>({s:x.symbol,b:x.symbol.replace(/USDT$/,''),v:x.vol||0})); return SUG.list; }).catch(e=>{ SUG.loading=null; throw e; })));
+  const showSug=async()=>{ const q=($('rgSym').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USDT$/,''); if(!q){ rgSugHide(); return; }
+    let L; try{ L=await loadUni(); }catch(e){ $('rgSug').innerHTML='<div class="it"><span class="q">No se pudo leer la lista de pares</span></div>'; $('rgSug').classList.add('open'); return; }
+    const cur=($('rgSym').value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/USDT$/,''); if(cur!==q) return;
+    SUG.items=L.filter(x=>x.b.includes(q)).sort((a,b)=>((b.b.startsWith(q))-(a.b.startsWith(q)))||(b.v-a.v)).slice(0,8); SUG.sel=-1;
+    if(!SUG.items.length){ $('rgSug').innerHTML='<div class="it"><span class="q">Ningún par con "'+q+'"</span></div>'; $('rgSug').classList.add('open'); $('rgSugNote').style.display='none'; return; }
+    const inList=new Set(RG.res.map(r=>r.symbol)), hl=b=>{ const i=b.indexOf(q); return b.slice(0,i)+'<span class="hl">'+b.slice(i,i+q.length)+'</span>'+b.slice(i+q.length); };
+    $('rgSug').innerHTML=SUG.items.map((x,i)=>`<div class="it" data-i="${i}"><b>${hl(x.b)}</b><span class="q">/USDT</span>${inList.has(x.s)?'<span class="tg">▭ en lista</span>':''}<span class="v">Vol ${fmtVol(x.v)}</span></div>`).join('');
+    $('rgSug').classList.add('open'); $('rgSugNote').style.display='';
+    $('rgSug').querySelectorAll('[data-i]').forEach(el=>el.onpointerdown=ev=>{ ev.preventDefault(); const x=SUG.items[+el.dataset.i]; $('rgSym').value=x.s; rgSugHide(); rgUno(); }); };
+  $('rgSym').addEventListener('input',showSug);
+  $('rgSym').addEventListener('focus',()=>{ loadUni().catch(()=>{}); if($('rgSym').value) showSug(); });
+  $('rgSym').addEventListener('blur',()=>setTimeout(rgSugHide,150));
+  $('rgSym').addEventListener('keydown',e=>{
+    const open=$('rgSug').classList.contains('open')&&SUG.items.length, its=[...$('rgSug').querySelectorAll('[data-i]')];
+    if(open&&(e.key==='ArrowDown'||e.key==='ArrowUp')){ e.preventDefault(); SUG.sel=(SUG.sel+(e.key==='ArrowDown'?1:-1)+its.length)%its.length; its.forEach((el,i)=>el.classList.toggle('on',i===SUG.sel)); return; }
+    if(e.key==='Escape'){ rgSugHide(); return; }
+    if(e.key==='Enter'){ if(open&&SUG.sel>=0) $('rgSym').value=SUG.items[SUG.sel].s; rgSugHide(); rgUno(); } });
   $('rgCats').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; RG.f=b.dataset.f; rgRender(); };
 })();
 
