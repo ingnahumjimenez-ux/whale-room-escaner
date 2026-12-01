@@ -609,6 +609,43 @@ body.fabs-open #rgFab{opacity:1;pointer-events:auto;transform:none}
 #rgSug .it{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:13px}#rgSug .it:last-child{border-bottom:0}#rgSug .it.on,#rgSug .it:active{background:#123b38}
 #rgSug .it b{color:#fde047;font-weight:700}#rgSug .it .q{color:#94a3b8;font-size:11px}#rgSug .it .v{margin-left:auto;color:#94a3b8;font-size:11px}#rgSug .hl{background:#14b8a6;color:#042f2e;border-radius:3px}#rgSug .tg{font-size:10px;padding:1px 6px;border-radius:5px;background:#123b38;color:#99f6e4}
 #rgPanel .rgsec{font-size:11px;color:#94a3b8;margin:12px 2px 2px}
+#rbFab{position:fixed;right:14px;bottom:538px;z-index:7;width:54px;height:54px;border-radius:50%;padding:0;cursor:pointer;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #a855f7;color:#e9d5ff;font-weight:900;font-size:10.5px;line-height:1.05;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 12px rgba(168,85,247,.35);opacity:0;pointer-events:none;transform:translateY(24px) scale(.8);transition:opacity .2s,transform .22s}
+#rbFab .ic{display:block;font-size:17px;margin-bottom:1px}
+body.fabs-open #rbFab{opacity:1;pointer-events:auto;transform:none}
+#rbPanel{position:fixed;inset:0;z-index:8;background:rgba(5,8,14,.72);backdrop-filter:blur(3px);display:none}#rbPanel.open{display:block}
+#rbPanel .sheet{position:absolute;left:0;right:0;bottom:0;top:5%;max-width:560px;margin:0 auto;background:#0b0e14;border-radius:20px 20px 0 0;border-top:2px solid #a855f7;padding:12px 14px 90px;overflow:auto;color:#e5e7eb}
+#rbPanel .grab{width:44px;height:5px;border-radius:99px;background:#334155;margin:0 auto 10px}
+#rbPanel .ph{display:flex;align-items:center;gap:8px}#rbPanel .ph h2{margin:0;font-size:18px}
+#rbPanel .ph .x{margin-left:auto;background:#18202f;border:1px solid #253047;color:#e5e7eb;border-radius:10px;width:36px;height:36px;font-size:18px;padding:0}
+#rbPanel .pst{font-size:11.5px;color:#8a9bb0;margin:2px 0 6px}
+#rbPanel .cats{display:flex;gap:5px;margin:6px 0}#rbPanel .cats button{flex:1;white-space:nowrap;font-size:12px;padding:6px 2px;border-radius:99px;border:1px solid #334155;background:transparent;color:#94a3b8;cursor:pointer}
+#rbPanel .cats button.on{background:#a855f7;border-color:#a855f7;color:#ffffff;font-weight:800}
+#rbPanel .sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}#rbPanel .sum div{background:#111a2e;border-radius:9px;padding:6px;text-align:center;font-size:10.5px;color:#94a3b8}#rbPanel .sum b{display:block;color:#e5e7eb;font-size:15px}
+#rbPanel .b3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}#rbPanel .b3 button,#rbPanel .b3 a{height:34px;padding:0;border-radius:9px;font-size:12.5px;font-weight:700;white-space:nowrap;display:flex;align-items:center;justify-content:center;text-decoration:none}
+#rbPanel .b3 a{border:1px solid #334155;color:#e5e7eb}
+#rbPanel .onerow{display:none;gap:6px;margin:0 0 6px}#rbPanel .onerow.open{display:flex}#rbPanel .onerow input{flex:1;height:34px}#rbPanel .onerow button{height:34px;padding:0 14px}
+#rbPanel .rgrow{display:flex;align-items:center;gap:6px;background:#141b2e;border:1px solid #243049;border-radius:9px;padding:6px 8px;margin-top:5px;font-size:12px;cursor:pointer}
+#rbPanel .rgrow .st{color:#94a3b8;font-size:10.5px;white-space:nowrap}
+#rbPanel .rgbar{flex:0 0 64px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgba(34,197,94,.35),rgba(148,163,184,.25),rgba(239,68,68,.35));position:relative}
+#rbPanel .rgbar i{position:absolute;top:-3px;width:3px;height:14px;background:#e5e7eb;border-radius:2px;margin-left:-1px}
+#rbPanel .rgsc{margin-left:auto;color:#93c5fd;font-weight:800}
+#rbPanel .pill{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:5px}.rgL{background:#052e16;color:#86efac}.rgS{background:#2a0b0b;color:#fca5a5}.rgN{background:#1e293b;color:#cbd5e1}
+#rbPanel .rgc{background:#111827;border:1px solid #243049;border-radius:14px;overflow:hidden;margin-top:12px}
+#rbPanel .rgc canvas{display:block;width:100%;height:auto}
+#rbPanel .rgm{padding:9px 11px 12px;display:flex;flex-direction:column;gap:6px}
+#rbPanel .rgtag{align-self:flex-start;background:#2e1065;color:#e9d5ff;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:6px}
+#rbPanel .rghd{display:flex;align-items:center;gap:6px}#rbPanel .rghd b.sy{font-size:16px}#rbPanel .rghd .q{color:#8a9bb0;font-size:12px}
+#rbPanel .rghd .scb{margin-left:auto;background:#1e3a5f;color:#93c5fd;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:800}
+#rbPanel .rgch{display:flex;flex-wrap:wrap;gap:3px;border-top:1px solid #1e293b;padding-top:6px}#rbPanel .rgch span{font-size:9.5px;padding:2px 6px;border-radius:99px;font-weight:700;white-space:nowrap}
+#rbPanel .rgch .g{background:#052e16;color:#86efac;border:1px solid #166534}#rbPanel .rgch .n{color:#64748b;border:1px solid #243049}#rbPanel .rgch .r{background:#2a0b0b;color:#fca5a5;border:1px solid #7f1d1d}#rbPanel .rgch .y{background:#2a2306;color:#fcd34d;border:1px solid #a16207}#rbPanel .rgch .sep{border:0;color:#334155;padding:2px 0}
+#rbPanel .rgvd{border-radius:9px;padding:5px 9px;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}#rbPanel .rgvd.full{white-space:normal}
+#rbPanel .rgvd.go{background:#052e16;border:1px solid #22c55e}#rbPanel .rgvd.go b{color:#86efac}#rbPanel .rgvd.mid{background:#2a2306;border:1px solid #f59e0b}#rbPanel .rgvd.mid b{color:#fcd34d}#rbPanel .rgvd.no{background:#2a0b0b;border:1px solid #ef4444}#rbPanel .rgvd.no b{color:#fca5a5}#rbPanel .rgvd.wt{background:#111a2e;border:1px solid #334155}#rbPanel .rgvd.wt b{color:#cbd5e1}
+#rbPanel .rgkv{display:grid;grid-template-columns:78px minmax(0,1fr);gap:2px 8px;font-size:11.5px;border-top:1px solid #1e293b;padding-top:6px;font-variant-numeric:tabular-nums}#rbPanel .rgkv b{color:#8a9bb0;font-weight:500}#rbPanel .rgkv span{overflow-wrap:anywhere}
+#rbPanel .rgpx{color:#fff;font-weight:800;padding:1px 8px;border-radius:6px;font-size:12.5px}
+#rgSug{display:none;position:absolute;left:0;right:0;top:38px;z-index:5;background:#111827;border:1px solid #243049;border-radius:10px;overflow:hidden;box-shadow:0 10px 24px rgba(0,0,0,.5)}#rgSug.open{display:block}
+#rgSug .it{display:flex;align-items:center;gap:8px;padding:9px 10px;border-bottom:1px solid #1e293b;cursor:pointer;font-size:13px}#rgSug .it:last-child{border-bottom:0}#rgSug .it.on,#rgSug .it:active{background:#2e1065}
+#rgSug .it b{color:#fde047;font-weight:700}#rgSug .it .q{color:#94a3b8;font-size:11px}#rgSug .it .v{margin-left:auto;color:#94a3b8;font-size:11px}#rgSug .hl{background:#a855f7;color:#ffffff;border-radius:3px}#rgSug .tg{font-size:10px;padding:1px 6px;border-radius:5px;background:#2e1065;color:#e9d5ff}
+#rbPanel .rgsec{font-size:11px;color:#94a3b8;margin:12px 2px 2px}
 
 /* ===== Burbuja TradFi ===== */
 #tfFab{position:fixed;right:14px;bottom:410px;z-index:7;width:54px;height:54px;border-radius:50%;padding:0;cursor:pointer;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #f2b33d;color:#fde68a;font-weight:900;font-size:10.5px;line-height:1.05;box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 12px rgba(242,179,61,.35);opacity:0;pointer-events:none;transform:translateY(24px) scale(.8);transition:opacity .2s,transform .22s}
@@ -917,6 +954,17 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
   <div class="pst" id="rgSugNote" style="display:none;margin-top:-2px">Toca un par para analizarlo de una vez · ordenados por volumen</div>
   <div class="pst" id="rgSt">Toca ▶ Escanear. Tarda 1–2 minutos.</div>
   <div id="rgList"></div>
+</div></div>
+<button id="rbFab" title="Rebote RSI-2 · retrocesos fuertes en tendencia"><span class="ic">↩️</span>Rebote</button>
+<div id="rbPanel"><div class="sheet"><div class="grab"></div>
+  <div class="ph"><h2 id="rbHd">↩️ Rebote RSI-2 · 1H</h2><button class="x" id="rbX">✕</button></div>
+  <div class="pst">Retrocesos fuertes dentro de una tendencia · Binance Futures · motor v3</div>
+  <div class="pst" style="background:#2e1065;border:1px solid #a855f7;color:#e9d5ff;border-radius:9px;padding:6px 9px">🧪 Probado 6 años en 1H (25 pares): gana 63–65 %, pero la ventaja es pequeña (+0.04 % a +0.07 % por operación después de comisión). Usa orden límite y riesgo chico. 15M todavía sin probar.</div>
+  <div class="cats" id="rbCats"><button data-f="1h" class="on">1H</button><button data-f="15m">15M</button><button data-f="all">Todos</button><button data-f="go">✅ Listos</button><button data-f="near">👀 Cerca</button></div>
+  <div class="b3"><button class="primary" id="rbGo">▶ Escanear</button><button class="ghost" id="rbStop" disabled>■ Detener</button><button class="ghost" id="rbUnBtn">🔍 Un par</button></div>
+  <div class="onerow" id="rbOneRow"><input id="rbSym" placeholder="Escribe el par, ej. SOL" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary" id="rbOneGo">Analizar</button></div>
+  <div class="pst" id="rbSt">Toca ▶ Escanear. Tarda 1–2 minutos.</div>
+  <div id="rbList"></div>
 </div></div>
 <button id="plusFab" title="Escáner Plus 15m">Plus<small>15m</small></button>
 <div id="plusPanel"><div class="sheet"><div class="grab"></div>
@@ -5128,13 +5176,159 @@ async function rgUno(){
   $('rgCats').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; RG.f=b.dataset.f; rgRender(); };
 })();
 
+/* ===================== REBOTE RSI-2 (burbuja independiente) =====================
+   Test 30 nov 2026 · 1H desde 2020, 25 pares: RT-80 con stop 3 ATR gana 65 %, +0.07 % por operación (comisión 0.1 %).
+   Reglas: 4H a favor · BTC no en contra · precio del lado de la EMA 200 · RSI-2 < 10 (> 90 SHORT) · ≥ 1.5 ATR de la EMA 20 · sin velas de pánico.
+   Salida: vuelta a la EMA 5 o máx. 1R · stop 3 ATR · cerrar a las 10 velas. */
+const RB={tf:'1h', f:'all', res:[], run:false, abort:false, btc:null, nPares:0};
+const RB_HOLD=10, RB_STOPA=3;
+function rbRsi(c,p){ const o=new Array(c.length).fill(null); let g=0,l=0; for(let i=1;i<c.length;i++){ const d=c[i]-c[i-1], up=Math.max(d,0), dn=Math.max(-d,0);
+  if(i<=p){ g+=up/p; l+=dn/p; if(i===p) o[i]=l===0?100:100-100/(1+g/l); } else { g=(g*(p-1)+up)/p; l=(l*(p-1)+dn)/p; o[i]=l===0?100:100-100/(1+g/l); } } return o; }
+async function rbBtc(){ const [b1,b4]=await Promise.all([trendFor('futures','BTCUSDT','1h'),trendFor('futures','BTCUSDT','4h')]); RB.btc=b1&&b1===b4?b1:'flat'; }
+async function rbOne(sym,vol){
+  const tf=RB.tf, K=await getKlines('futures',sym,tf,500); if(K.length<260) return null;
+  const n=K.length-2, c=K.map(k=>k.c), A=atrSeries(K,14), atr=A[n]; if(!(atr>0)) return null;
+  const r2=rbRsi(c,2), e200=ema(c,200), e20=ema(c,20), e5=ema(c,5), cc=c[n], R2=r2[n];
+  const dir = cc>e200[n] ? 'long' : 'short', sh=dir==='short';
+  const dist=Math.floor((sh? (cc-e20[n])/atr : (e20[n]-cc)/atr)*10)/10;
+  const rsiOk= sh? R2>90 : R2<10, rsiNear= sh? R2>75 : R2<25;
+  if(!rsiNear||dist<1.0) return null;            // ni cerca: no se muestra
+  let panic=false; for(let q=n-4;q<=n;q++) if(K[q].h-K[q].l>3*atr) panic=true;
+  const h4=await trendFor('futures',sym,'4h'), a4=alignOf(h4,dir), ab=sym==='BTCUSDT'?0:alignOf(RB.btc,dir);
+  if(a4<0||ab<0) return null;                    // 4H o BTC en contra: fuera
+  const miss=[]; if(!rsiOk) miss.push(`RSI2 ${sh?'> 90':'< 10'}`); if(dist<1.5) miss.push('alejarse 1.5 ATR de la EMA 20'); if(a4<=0) miss.push('4H a favor'); if(panic) miss.push('sin velas de pánico');
+  const d=decimalsFor(cc), risk=RB_STOPA*atr, stop=sh?cc+risk:cc-risk, tpMax=sh?cc-risk:cc+risk, lim=sh?cc+0.1*atr:cc-0.1*atr;
+  return {symbol:sym, base:sym.replace(/USDT$/,''), vol, tf, K, n, d, dir, c:cc, r2:R2, dist, atr, e200, e20, e5, ctx:{h4,btc:RB.btc}, st:miss.length?'near':'go', miss,
+    stop, tpMax, lim, tpEma:e5[n], stopPct:risk/cc*100, tpPct:risk/cc*100, ema5Pct:Math.abs(e5[n]-cc)/cc*100};
+}
+const RB_TFL={'1h':'1H','15m':'15M'}, RB_HRS={'1h':'10 h','15m':'2 h 30 min'};
+function rbDraw(cv,r){
+  const g=cv.getContext('2d'), W=cv.width, H=cv.height, K=r.K, n=r.n, from=Math.max(0,n-89), pad={l:14,r:170,t:46,b:20};
+  const lv=[r.stop,r.tpMax,r.c]; let hi=-Infinity, lo=Infinity;
+  for(let i=from;i<=n;i++){ hi=Math.max(hi,K[i].h,r.e20[i],r.e5[i]); lo=Math.min(lo,K[i].l,r.e20[i],r.e5[i]); }
+  lv.forEach(p=>{ hi=Math.max(hi,p); lo=Math.min(lo,p); }); const e2v=[]; for(let i=from;i<=n;i++) e2v.push(r.e200[i]);
+  const e2in=e2v.filter(v=>v<=hi+(hi-lo)*0.6&&v>=lo-(hi-lo)*0.6); e2in.forEach(v=>{ hi=Math.max(hi,v); lo=Math.min(lo,v); });
+  const m=(hi-lo)*0.06; hi+=m; lo-=m;
+  const cw=(W-pad.l-pad.r)/(n-from+1+6), X=i=>pad.l+(i-from+0.5)*cw, Y=p=>pad.t+(hi-p)/(hi-lo)*(H-pad.t-pad.b);
+  g.fillStyle='#120b22'; g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(148,163,184,.08)'; g.lineWidth=1; for(let j=1;j<5;j++){ const y=pad.t+j*(H-pad.t-pad.b)/5; g.beginPath(); g.moveTo(pad.l,y); g.lineTo(W-pad.r,y); g.stroke(); }
+  const xEnd=X(n)+cw*6;
+  g.fillStyle=r.dir==='long'?'rgba(34,197,94,.10)':'rgba(239,68,68,.10)'; g.fillRect(X(n)+cw*0.6,Math.min(Y(r.c),Y(r.tpMax)),xEnd-X(n)-cw*0.6,Math.abs(Y(r.tpMax)-Y(r.c)));
+  g.fillStyle='rgba(220,38,38,.10)'; g.fillRect(X(n)+cw*0.6,Math.min(Y(r.c),Y(r.stop)),xEnd-X(n)-cw*0.6,Math.abs(Y(r.stop)-Y(r.c)));
+  const curve=(arr,col,wd,dash)=>{ g.save(); g.strokeStyle=col; g.lineWidth=wd; g.setLineDash(dash||[]); g.beginPath(); let st=false;
+    for(let i=from;i<=n;i++){ const y=Y(arr[i]); if(y<pad.t-2||y>H-pad.b+2){ st=false; continue; } st?g.lineTo(X(i),y):g.moveTo(X(i),y); st=true; } g.stroke(); g.restore(); };
+  curve(r.e200,'#94a3b8',2.5,[12,8]); curve(r.e20,'#38bdf8',3); curve(r.e5,'#f472b6',3);
+  for(let i=from;i<=n;i++){ const k=K[i], up=k.c>=k.o, col=up?'#22c55e':'#ef4444'; g.strokeStyle=col; g.fillStyle=col; g.lineWidth=Math.max(1,cw*0.12);
+    g.beginPath(); g.moveTo(X(i),Y(k.h)); g.lineTo(X(i),Y(k.l)); g.stroke(); const y1=Y(Math.max(k.o,k.c)), y2=Y(Math.min(k.o,k.c)); g.fillRect(X(i)-cw*0.32,y1,cw*0.64,Math.max(1.5,y2-y1)); }
+  g.strokeStyle='#c084fc'; g.lineWidth=3.5; g.beginPath(); g.arc(X(n),Y(r.c),Math.max(10,cw*0.9),0,7); g.stroke();
+  const hl=(p,col,dash)=>{ g.save(); g.strokeStyle=col; g.lineWidth=3; g.setLineDash(dash); g.beginPath(); g.moveTo(X(n)+cw*0.6,Y(p)); g.lineTo(W-pad.r,Y(p)); g.stroke(); g.restore(); };
+  hl(r.tpMax,'#22c55e',[12,8]); hl(r.stop,'#ef4444',[12,8]);
+  g.font='800 22px ui-monospace,Menlo,monospace'; g.textBaseline='middle'; const F=v=>fmt(v,r.d), used=[];
+  const lab=(p,txt,bg,fg)=>{ let y=Y(p); for(const u of used) if(Math.abs(u-y)<30) y=u+(y>=u?30:-30); used.push(y); g.fillStyle=bg; g.fillRect(W-pad.r+4,y-15,pad.r-8,30); g.fillStyle=fg; g.fillText(txt,W-pad.r+10,y); };
+  lab(r.tpMax,'TP '+F(r.tpMax),'#16a34a','#fff'); lab(r.c,'E '+F(r.c),'#e5e7eb','#0b1020'); lab(r.stop,'SL '+F(r.stop),'#dc2626','#fff');
+  g.textBaseline='alphabetic'; g.fillStyle='#fde047'; g.font='800 28px ui-monospace,Menlo,monospace'; g.fillText(r.symbol,pad.l,32);
+  const sw=g.measureText(r.symbol).width; g.fillStyle='#c4b5fd'; g.font='700 22px ui-monospace,Menlo,monospace'; g.fillText(` · ${RB_TFL[r.tf]} · RSI2 ${Math.round(r.r2)}`,pad.l+sw,32);
+  g.font='600 18px system-ui,sans-serif'; let lx=W-pad.r-330; [['EMA 200','#94a3b8'],['EMA 20','#38bdf8'],['EMA 5','#f472b6']].forEach(([t,col])=>{ g.fillStyle=col; g.fillText(t,lx,32); lx+=g.measureText(t).width+18; });
+}
+function rbVerd(r){ return r.st==='go'?['go','✅ REBOTE LISTO','entra al cierre o con orden límite en '+fmt(r.lim,r.d)]:['mid','👀 CERCA','falta: '+r.miss.join(' · ')]; }
+function rbText(r){ const F=v=>fmt(v,r.d), sh=r.dir==='short', v=rbVerd(r);
+  return [`↩️ REBOTE RSI-2 · ${r.base}/USDT · ${RB_TFL[r.tf]}`, `${r.dir.toUpperCase()} · ${v[1].replace(/^\S+ /,'')}`, `RSI2: ${Math.round(r.r2)} · ${r.dist.toFixed(1)} ATR ${sh?'sobre':'bajo'} la EMA 20`,
+    `Entrada: ${F(r.c)} (límite ${F(r.lim)})`, `TP: vuelta a la EMA 5 (ahora ${F(r.tpEma)}) · máx. ${F(r.tpMax)}`, `Stop: ${F(r.stop)} (${sh?'+':'−'}${r.stopPct.toFixed(1)} %) · 3 ATR`,
+    `Tiempo: cerrar a las ${RB_HOLD} velas (${RB_HRS[r.tf]}) si no llega`, (r.tf==='1h'?`Test 6 años 1H: gana 65 % · ventaja pequeña · riesgo chico`:`15M sin probar · referencia 1H: gana 65 % · riesgo chico`)].join('\n'); }
+function rbImage(r){ const st=localStamp(), v=rbVerd(r);
+  const ch=document.createElement('canvas'); ch.width=1080; ch.height=620; rbDraw(ch,r);
+  const lines=rbText(r).split('\n'), cv=document.createElement('canvas'); cv.width=1080; cv.height=620+70+lines.length*44+70;
+  const g=cv.getContext('2d'); g.fillStyle='#0b0e14'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(ch,0,0);
+  let y=620+56; g.font='800 34px system-ui,sans-serif'; g.fillStyle=v[0]==='go'?'#86efac':'#fcd34d'; g.fillText(v[1],36,y);
+  lines.forEach((t,k)=>{ y+=44;
+    if(k===0){ g.font='800 32px system-ui,sans-serif'; const a=t.slice(0,t.indexOf(r.base)); g.fillStyle='#e5e7eb'; g.fillText(a,36,y); g.fillStyle='#fde047'; g.fillText(t.slice(a.length),36+g.measureText(a).width,y); return; }
+    const box=/^Stop:/.test(t)?'#dc2626':/^TP:/.test(t)?'#16a34a':null;
+    if(box){ g.font='800 30px system-ui,sans-serif'; const wdt=g.measureText(t).width; g.fillStyle=box; g.beginPath(); g.roundRect?g.roundRect(28,y-32,wdt+20,42,8):g.rect(28,y-32,wdt+20,42); g.fill(); g.fillStyle='#ffffff'; g.fillText(t,38,y); return; }
+    g.font='500 30px system-ui,sans-serif'; g.fillStyle='#e5e7eb'; g.fillText(t,36,y); });
+  g.font='500 24px system-ui,sans-serif'; g.fillStyle='#8a9bb0'; g.fillText(`${st.text} · Escáner v3 · Rebote RSI-2`,36,cv.height-30);
+  return {cv, name:`rebote_${r.symbol}_${r.dir.toUpperCase()}_${r.tf}_${st.file}.png`}; }
+function rbCard(r,i){
+  const v=rbVerd(r), F=x=>fmt(x,r.d), sh=r.dir==='short', c=r.ctx;
+  const ce=tr=>{ const a=alignOf(tr,r.dir); return a>0?['g','🟢']:a<0?['r','🔴']:['n','🟡']; };
+  const ctx=[['4H',c.h4],['₿',r.symbol!=='BTCUSDT'?c.btc:null]].filter(x=>x[1]).map(([l,t])=>{ const [k,e]=ce(t); return `<span class="${k}">${l} ${e}</span>`; }).join('');
+  const pos=Math.max(0,Math.min(100,r.r2));
+  return `<div class="rgc" id="rbc${i}"><canvas width="1080" height="620"></canvas><div class="rgm">
+    <div style="display:flex;align-items:center;gap:7px;font-size:11px;color:#8a9bb0">RSI-2<div style="flex:1;height:9px;border-radius:5px;background:linear-gradient(90deg,#7c3aed 0 10%,#1e293b 10% 90%,#7c3aed 90%);position:relative"><i style="position:absolute;left:${pos}%;top:-3px;width:3px;height:15px;background:#facc15;border-radius:2px;margin-left:-1px"></i></div><b style="color:#facc15">${Math.round(r.r2)}</b></div>
+    <div class="rghd"><span class="pill ${sh?'rgS':'rgL'}">${sh?'SHORT':'LONG'}</span><b class="sy" style="font-size:19px;color:#fde047;letter-spacing:.3px">${r.base}</b><span class="q">/USDT · ${RB_TFL[r.tf]}</span></div>
+    <div class="rgch">${ctx}<span class="sep">|</span><span class="${r.dist>=1.5?'g':'n'}">${r.dist.toFixed(1)} ATR ${sh?'sobre':'bajo'} EMA 20</span></div>
+    <div class="rgvd ${v[0]}" onclick="this.classList.toggle('full')"><b>${v[1]}</b> · ${v[2]}</div>
+    <div class="rgkv">
+      <b>Entrada</b><span>${F(r.c)} · límite ${F(r.lim)}</span>
+      <b>🎯 TP</b><span><span class="rgpx" style="background:#16a34a">EMA 5 ≈ ${F(r.tpEma)}</span> <span style="color:#86efac">máx. ${F(r.tpMax)} (${sh?'−':'+'}${r.tpPct.toFixed(1)} %)</span></span>
+      <b>Stop</b><span><span class="rgpx" style="background:#dc2626">${F(r.stop)}</span> <span style="color:#fca5a5">${sh?'+':'−'}${r.stopPct.toFixed(1)} % · 3 ATR</span></span>
+      <b>Tiempo</b><span>cerrar a las ${RB_HOLD} velas (${RB_HRS[r.tf]}) si no llega</span>
+      <b>Test</b><span style="color:#8a9bb0">${r.tf==='1h'?'6 años en 1H: gana 65 % · gana prom. +1.0 % · pierde prom. −1.6 %':'15M sin probar todavía · referencia 1H: gana 65 %'}</span>
+      <b>Vol</b><span>${fmtVol(r.vol||0)} USDT</span></div>
+    <div class="b3"><a href="https://www.tradingview.com/chart/?symbol=BINANCE:${r.symbol}.P" target="_blank" rel="noopener">📈 TradingView</a><button class="ghost" data-rbcp="${i}">Copiar señal</button><button class="primary" style="background:#16a34a;border-color:#16a34a" data-rbdl="${i}">⬇ Descargar</button></div>
+  </div></div>`;
+}
+function rbList(){ return RB.res.filter(r=>RB.f==='all'||r.st===RB.f).sort((a,b)=>(a.st===b.st?0:a.st==='go'?-1:1)||(b.dist-a.dist)); }
+function rbRender(){
+  const cnt=f=>RB.res.filter(r=>f==='all'||r.st===f).length;
+  [...$('rbCats').children].forEach(b=>{ const f=b.dataset.f; if(f==='1h'||f==='15m'){ b.classList.toggle('on',RB.tf===f); return; } b.textContent=({all:'Todos',go:'✅ Listos',near:'👀 Cerca'})[f]+' '+cnt(f); b.classList.toggle('on',RB.f===f); });
+  $('rbHd').textContent=`↩️ Rebote RSI-2 · ${RB_TFL[RB.tf]}`;
+  const L=rbList(), box=$('rbList');
+  if(!L.length){ box.innerHTML=`<div class="pst">${RB.res.length?'Ninguna en este filtro.':RB.run?'Buscando retrocesos fuertes…':'Toca ▶ Escanear.'}</div>`; return; }
+  const go=L.filter(r=>r.st==='go'), nr=L.filter(r=>r.st==='near');
+  let h='';
+  if(nr.length) h+=`<div class="rgsec" style="color:#fcd34d">👀 Cerca · ${nr.length} · vigilar</div>`+nr.map(r=>`<div class="rgrow" data-rbgo="${L.indexOf(r)}"><span class="pill ${r.dir==='short'?'rgS':'rgL'}">${r.dir.toUpperCase()}</span><b style="color:#fde047">${r.base}</b><span class="st">RSI2 ${Math.round(r.r2)} · ${r.dist.toFixed(1)} ATR</span><span class="st" style="margin-left:auto;color:#fcd34d">falta ${r.miss[0]}</span></div>`).join('');
+  h+=go.length?`<div class="rgsec" style="color:#d8b4fe">✅ Rebote listo · ${go.length}</div>`:'<div class="rgsec">Ningún rebote listo ahora · revisa los "Cerca" en un rato</div>';
+  h+=L.map((r,i)=>(i===go.length&&nr.length?`<div class="rgsec" style="color:#fcd34d">👀 Cerca · gráficas</div>`:'')+rbCard(r,i)).join('');
+  box.innerHTML=h;
+  L.forEach((r,i)=>rbDraw($('rbc'+i).querySelector('canvas'),r));
+  box.querySelectorAll('[data-rbgo]').forEach(e=>e.onclick=()=>$('rbc'+e.dataset.rbgo).scrollIntoView({behavior:'smooth',block:'start'}));
+  box.querySelectorAll('[data-rbcp]').forEach(e=>e.onclick=()=>copy(rbText(L[+e.dataset.rbcp]),e));
+  box.querySelectorAll('[data-rbdl]').forEach(e=>e.onclick=()=>{ const o=rbImage(L[+e.dataset.rbdl]); showAndDownload(o.cv,o.name,e); });
+}
+async function rbScan(){
+  if(RB.run) return; RB.run=true; RB.abort=false; RB.res=[]; $('rbGo').disabled=true; $('rbStop').disabled=false; rbRender();
+  try{
+    $('rbSt').textContent='Leyendo pares de Binance Futures…';
+    const uni=await getUniverse('futures', getCfg().minVol); RB.nPares=uni.length;
+    try{ await rbBtc(); }catch(e){ RB.btc=null; }
+    let i=0, done=0;
+    const work=async()=>{ while(i<uni.length&&!RB.abort){ const u=uni[i++];
+      try{ const r=await rbOne(u.symbol,u.vol); if(r) RB.res.push(r); }catch(e){}
+      done++; $('rbSt').textContent=`Buscando rebotes… ${done}/${uni.length} · ${RB.res.filter(r=>r.st==='go').length} listos · ${RB.res.filter(r=>r.st==='near').length} cerca`; if(done%15===0) rbRender(); } };
+    await Promise.all(Array.from({length:CONCURRENCY},work));
+    $('rbSt').textContent=`${RB.abort?'Detenido':'Listo'}: ${done} pares · ${RB.res.filter(r=>r.st==='go').length} listos · ${RB.res.filter(r=>r.st==='near').length} cerca · velas ${RB_TFL[RB.tf]} · ${localStamp().text}`;
+  }catch(e){ $('rbSt').textContent='❌ No se pudo leer Binance Futures: '+(e.message||e); }
+  finally{ RB.run=false; $('rbGo').disabled=false; $('rbStop').disabled=true; rbRender(); }
+}
+async function rbUno(){
+  let s=($('rbSym').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''); if(!s) return; if(!/USDT$/.test(s)) s+='USDT';
+  $('rbSt').textContent='Analizando '+s+'…';
+  try{ if(RB.btc==null) await rbBtc().catch(()=>{});
+    const r=await rbOne(s,0); RB.res=RB.res.filter(x=>x.symbol!==s);
+    if(r){ RB.res.unshift(r); RB.f='all'; $('rbSt').textContent=`${s}: ${rbVerd(r)[1]}${r.st==='near'?' · falta '+r.miss.join(', '):''}`; }
+    else $('rbSt').textContent=`${s}: sin retroceso fuerte a favor de la tendencia en ${RB_TFL[RB.tf]} ahora (o 4H / BTC en contra).`;
+  }catch(e){ $('rbSt').textContent=`❌ ${s}: ${e.message||e}`; }
+  rbRender();
+}
+(function(){
+  $('rbFab').onclick=()=>{ $('rbPanel').classList.add('open'); rbRender(); if(!RB.res.length&&!RB.run) rbScan(); };
+  $('rbX').onclick=()=>$('rbPanel').classList.remove('open');
+  $('rbPanel').addEventListener('click',e=>{ if(e.target.id==='rbPanel') $('rbPanel').classList.remove('open'); });
+  $('rbGo').onclick=rbScan; $('rbStop').onclick=()=>{ RB.abort=true; $('rbStop').disabled=true; };
+  $('rbUnBtn').onclick=()=>{ const o=$('rbOneRow'); o.classList.toggle('open'); if(o.classList.contains('open')) $('rbSym').focus(); };
+  $('rbOneGo').onclick=rbUno; $('rbSym').addEventListener('keydown',e=>{ if(e.key==='Enter') rbUno(); });
+  $('rbCats').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const f=b.dataset.f;
+    if(f==='1h'||f==='15m'){ if(RB.tf===f||RB.run) return; RB.tf=f; RB.res=[]; rbRender(); rbScan(); return; }
+    RB.f=f; rbRender(); };
+})();
+
 /* ===== Menú de burbujas ===== */
 (function(){
-  const L={plusFab:'Plus 15m',fgFab:'Miedo y Codicia',k1Fab:'1000 velas 15m',bolFab:'Bolsa',jxFab:'Jaxon',tfFab:'TradFi',rgFab:'Rangos'};
+  const L={plusFab:'Plus 15m',fgFab:'Miedo y Codicia',k1Fab:'1000 velas 15m',bolFab:'Bolsa',jxFab:'Jaxon',tfFab:'TradFi',rgFab:'Rangos',rbFab:'Rebote RSI-2'};
   Object.entries(L).forEach(([id,t])=>{ const b=document.getElementById(id); if(!b) return; b.dataset.lbl=t;
     b.addEventListener('click',()=>{ document.body.classList.remove('fabs-open'); setTimeout(()=>icono(),0); }); });
   const m=document.getElementById('menuFab'), ic=m.querySelector('.ic');
-  const PANELS=[['plusPanel','plusX'],['fgPanel','fgX'],['k1Panel','k1X'],['bolPanel','bolX'],['jxPanel','jxX'],['tfPanel','tfX'],['rgPanel','rgX']];
+  const PANELS=[['plusPanel','plusX'],['fgPanel','fgX'],['k1Panel','k1X'],['bolPanel','bolX'],['jxPanel','jxX'],['tfPanel','tfX'],['rgPanel','rgX'],['rbPanel','rbX']];
   const abierto=()=>PANELS.filter(([p])=>{const e=document.getElementById(p); return e&&e.classList.contains('open');});
   const icono=()=>{ ic.textContent=document.body.classList.contains('fabs-open')?'✕':abierto().length?'←':'☰'; m.title=abierto().length?'Volver a v3':'Escáneres y herramientas'; };
   const set=o=>{ document.body.classList.toggle('fabs-open',o); icono(); };
