@@ -1013,7 +1013,8 @@ const SNAP=(()=>{
   }
   async function open(k,id,latest){ try{ const all=await list(k); const m=id?all.find(x=>x.id===id):all[0]; if(!m) return false;
       const data=await get(m.id); if(data==null) return false; view[k]={...m,latest:latest!=null?latest:m.id===all[0].id};
-      reg[k]&&reg[k].apply(data,view[k]); paint(k); return true; }catch(e){ console.log('SNAP open',k,e); return false; } }
+      try{ reg[k]&&reg[k].apply(data,view[k]); }catch(e){ console.log('SNAP apply',k,e); view[k].bad=true; }
+      paint(k); return true; }catch(e){ console.log('SNAP open',k,e); return false; } }
   const pad=n=>String(n).padStart(2,'0');
   const fecha=ts=>{ const d=new Date(ts); return `${d.toLocaleDateString('es',{weekday:'short'}).replace('.','')} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
   const hora=ts=>{ const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
@@ -1026,6 +1027,7 @@ const SNAP=(()=>{
       ${v.sum?`<div class="snaps">${v.sum}</div>`:''}
       ${!v.latest?`<div class="snapold">👁 Viendo escaneo del ${corto(v.ts)} · <a data-snaplast="${k}">volver al último</a></div>`:age>36e5?`<div class="snapwarn">⚠️ Resultados de hace más de 1 hora: los precios pueden haber cambiado. Toca <b>${R?R.btn:'▶ Escanear'}</b> para actualizar.</div>`:''}
       ${v.unsaved?'<div class="snaps">No se pudo guardar en el teléfono (memoria llena).</div>':''}
+      ${v.bad?`<div class="snapwarn">Este escaneo guardado no se pudo dibujar completo. Toca <b>${R?R.btn:'▶ Escanear'}</b> para uno nuevo.</div>`:''}
       <div class="snapl" id="snapL_${k}"></div></div>`; }
   function paint(k){ const R=reg[k]; if(!R) return; const el=document.getElementById(R.box); if(el) el.innerHTML=html(k); }
   async function hist(k){ const el=document.getElementById('snapL_'+k); if(!el) return; if(el.classList.contains('open')){ el.classList.remove('open'); return; }
@@ -1039,6 +1041,10 @@ const SNAP=(()=>{
   return { register(k,o){ reg[k]=o; paint(k); }, save, open, paint, view, latest:k=>open(k,null,true), isOld:k=>!!(view[k]&&!view[k].latest), hora, corto };
 })();
 // las funciones no se guardan en el teléfono: se reconstruye la línea de tendencia al abrir un escaneo guardado
+function rgHyd(r){ const P=r&&r.P; if(P&&typeof P.U!=='function'){
+    if(P.u&&P.l){ P.U=x=>P.u.a+P.u.b*x; P.L=x=>P.l.a+P.l.b*x; }
+    else if(r.R){ P.U=()=>r.R.top; P.L=()=>r.R.bot; } }
+  return r; }
 function v3Hyd(r){ const t=r&&r.tl; if(t&&typeof t.valueAt!=='function'&&t.la!=null){ const sh=r.dir==='short'; t.valueAt=i=>{ const v=Math.exp(t.la+t.slope*(i-t.a)); return sh?1/v:v; }; } return r; }
 /* ===================== CONFIGURACIÓN ===================== */
 const ENDPOINTS = {
@@ -5031,7 +5037,7 @@ function rgPatDetect(K,atr){
     const m=(u.b+l.b)/2, drift=Math.abs(m)*N/wA; let type;
     if(ratio>=0.7){ if(drift<0.6) continue; type=m<0?'canal_down':'canal_up'; }
     else { const su=u.b*N/wA, sl=l.b*N/wA; type=(su>0.3&&sl>0.3)?'cuna_asc':(su<-0.3&&sl<-0.3)?'cuna_desc':'tri'; }
-    return {s,N,U,L,Ws,We,wA,wPct,type,iU,iL};
+    return {s,N,U,L,u,l,Ws,We,wA,wPct,type,iU,iL};
   }
   return null;
 }
@@ -5227,7 +5233,7 @@ async function rgUno(){
   rgRender();
 }
 (function(){
-  SNAP.register('rg',{box:'rgSnap',btn:'▶ Escanear',apply:d=>{ RG.res=d.res||[]; RG.btc=d.btc||RG.btc; RG.f='all'; rgRender(); $('rgSt').textContent='Mostrando un escaneo guardado · toca ▶ Escanear para actualizar.'; }});
+  SNAP.register('rg',{box:'rgSnap',btn:'▶ Escanear',apply:d=>{ RG.res=(d.res||[]).map(rgHyd); RG.btc=d.btc||RG.btc; RG.f='all'; rgRender(); $('rgSt').textContent='Mostrando un escaneo guardado · toca ▶ Escanear para actualizar.'; }});
   $('rgFab').onclick=()=>{ $('rgPanel').classList.add('open'); rgRender(); if(!RG.res.length&&!RG.run) SNAP.latest('rg'); };
   $('rgX').onclick=()=>$('rgPanel').classList.remove('open');
   $('rgPanel').addEventListener('click',e=>{ if(e.target.id==='rgPanel') $('rgPanel').classList.remove('open'); });
