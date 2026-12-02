@@ -668,6 +668,13 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
 .tfsec{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;margin:10px 2px 5px;border-bottom:1px solid #243049;padding-bottom:3px}
 .tfbx{font-size:10.5px;padding:1px 6px;border-radius:5px;background:#1e2a4a;color:#93c5fd;border:1px solid #3b5bdb;font-weight:700}
 .card.tfdim{opacity:.8}
+.snapbox{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12.5px;line-height:1.45}
+.snaph{display:flex;align-items:center;gap:8px;justify-content:space-between}.snaph>span{flex:1}
+.snapbtn{background:transparent;border:1px solid #334155;color:#e5e7eb;border-radius:8px;padding:5px 9px;font-size:12px;white-space:nowrap;cursor:pointer}
+.snaps,.snapago{color:#8a9bb0}.snapold{margin-top:6px;background:#1e293b;border-radius:8px;padding:5px 8px;color:#bfdbfe}.snapold a{color:#93c5fd;cursor:pointer;text-decoration:underline}
+.snapwarn{margin-top:6px;background:#3b2a05;border:1px solid #f59e0b;color:#fde68a;border-radius:8px;padding:5px 8px}
+.snapl{display:none;margin-top:8px}.snapl.open{display:block}.snaplh{font-weight:700;margin-bottom:4px}
+.snapr{display:flex;gap:8px;align-items:center;padding:6px 2px;border-top:1px solid #1e293b;font-size:12px}.snapr span{flex:1;color:#cbd5e1}.snapr a{color:#93c5fd;cursor:pointer}.snapr.on{background:#172033}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b1a33">
@@ -759,16 +766,17 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
       <div class="progress"><div id="bar"></div></div>
     </div>
     <div id="status">Listo.</div>
+    <div id="v3Snap"></div>
   </div>
 
   <div class="sess" id="sessPanel">
     <div class="row" style="flex-wrap:wrap">
-      <div><h3>🌍 Sesiones y killzones · escaneo automático</h3>
+      <div><h3>🌍 Sesiones y killzones</h3>
         <div style="color:var(--mut);font-size:12px">Durante la killzone de cada sesión el escáner analiza todas las criptomonedas cada cierto tiempo, con la configuración de arriba, y te notifica solo las señales nuevas. La página debe quedar abierta.</div></div>
-      <label class="chk switch"><input type="checkbox" id="autoOn"> Activar escaneo automático</label>
+      <div style="color:var(--mut);font-size:12px">🖐 El escaneo es manual: toca ▶ Analizar.</div><label class="chk switch" style="display:none"><input type="checkbox" id="autoOn"> Activar escaneo automático</label>
     </div>
     <div class="sessgrid" id="sessGrid"></div>
-    <div class="controls kzctl" style="padding:10px">
+    <div class="controls kzctl" style="padding:10px;display:none">
       <label>Duración
         <select id="kzHours"><option value="1">1 hora</option><option value="2" selected>2 horas</option><option value="3">3 horas</option><option value="4">4 horas</option></select>
       </label>
@@ -783,7 +791,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
       </label>
       <div class="kzchk"><label class="chk"><input type="checkbox" id="kzWeekend" checked> Pausar fines de semana</label><label class="chk"><input type="checkbox" id="kzSound" checked> Sonido</label><label class="chk"><input type="checkbox" id="kzWake"> Pantalla encendida</label></div>
     </div>
-    <div class="actions" style="margin-top:8px">
+    <div class="actions" style="margin-top:8px;display:none">
       <button class="ghost" id="notifTest">🔔 Permitir y probar notificación</button>
       <div id="autoStatus" style="color:var(--mut);font-size:13px">Escaneo automático apagado.</div>
     </div>
@@ -923,12 +931,15 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
 <div id="bolPanel"><div class="sheet"><div class="grab"></div>
   <div class="ph"><h2>📈 Escáner Bolsa</h2><span class="bd">v1 · Contexto</span><button class="x" id="bolX">✕</button></div>
   <div id="bolTabs"><button data-tab="esc" class="on"><b>🔍</b>Escáner</button><button data-tab="man"><b>🌙</b>Mañana</button><button data-tab="hist"><b>🗂</b>Historial</button><button data-tab="res"><b>📅</b>Result.</button><button data-tab="port"><b>💼</b>Portaf.</button></div>
+  <div id="bolSnap"></div>
   <div id="bolBody"></div>
 </div></div>
 <button id="k1Fab" title="Análisis con 1000 velas de 15m">1000<small>velas 15m</small><i id="k1Cnt"></i></button>
 <div id="k1Panel"><div class="sheet"><div class="grab"></div>
   <div class="ph"><h2>📊 1000 velas · 15m</h2><button id="k1Dl" class="dl">⬇ Descargar</button><button class="x" id="k1X">✕</button></div>
+  <div style="display:flex;gap:6px;margin:6px 0"><button class="primary" id="k1Go" style="flex:1;padding:9px;border-radius:9px;font-weight:700">▶ Analizar</button></div>
   <div class="pst" id="k1St"></div>
+  <div id="k1Snap"></div>
   <div id="k1Body"></div>
 </div></div>
 <button id="tfFab" title="TradFi · Binance Futures"><span class="ic">🏛</span>TradFi</button>
@@ -940,6 +951,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
   <div class="sum" id="tfSum"></div>
   <div class="acts"><button class="primary" id="tfGo">▶ Analizar</button><button class="ghost" id="tfStop" disabled>■ Detener</button><button class="ghost" id="tfOnly">Solo las que cumplen filtros</button></div>
   <div class="pst" id="tfSt">Toca ▶ Analizar.</div>
+  <div id="tfSnap"></div>
   <div id="tfList"></div>
 </div></div>
 <button id="rgFab" title="Rangos, canales y triángulos · 1H"><span class="ic">▭</span>Rangos</button>
@@ -953,6 +965,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
   <div class="onerow" id="rgOneRow"><div style="flex:1;position:relative;display:flex"><input id="rgSym" placeholder="Escribe el par, ej. SOL" autocomplete="off" autocapitalize="characters" spellcheck="false"><div id="rgSug"></div></div><button class="primary" id="rgOneGo">Analizar</button></div>
   <div class="pst" id="rgSugNote" style="display:none;margin-top:-2px">Toca un par para analizarlo de una vez · ordenados por volumen</div>
   <div class="pst" id="rgSt">Toca ▶ Escanear. Tarda 1–2 minutos.</div>
+  <div id="rgSnap"></div>
   <div id="rgList"></div>
 </div></div>
 <button id="rbFab" title="Rebote RSI-2 · retrocesos fuertes en tendencia"><span class="ic">↩️</span>Rebote</button>
@@ -964,15 +977,69 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
   <div class="b3"><button class="primary" id="rbGo">▶ Escanear</button><button class="ghost" id="rbStop" disabled>■ Detener</button><button class="ghost" id="rbUnBtn">🔍 Un par</button></div>
   <div class="onerow" id="rbOneRow"><input id="rbSym" placeholder="Escribe el par, ej. SOL" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary" id="rbOneGo">Analizar</button></div>
   <div class="pst" id="rbSt">Toca ▶ Escanear. Tarda 1–2 minutos.</div>
+  <div id="rbSnap"></div>
   <div id="rbList"></div>
 </div></div>
 <button id="plusFab" title="Escáner Plus 15m">Plus<small>15m</small></button>
 <div id="plusPanel"><div class="sheet"><div class="grab"></div>
   <div class="ph"><h2>Escáner Plus</h2><span style="font-size:11.5px;padding:2px 9px;border-radius:99px;border:1px solid #7c3aed;color:#c4b5fd">15m</span><button class="x" id="plusX">✕</button></div>
+  <div style="display:flex;gap:6px;margin:6px 0"><button class="primary" id="plusGo" style="flex:1;padding:9px;border-radius:9px;font-weight:700">▶ Escanear</button></div>
   <div class="pst" id="plusSt"></div>
+  <div id="plusSnap"></div>
   <div id="plusBody"></div>
 </div></div>
 <script>
+/* ===================== ESCANEOS GUARDADOS · hora + resultados + historial (manual) ===================== */
+const SNAP=(()=>{
+  const DBN='escaner_v3_escaneos', MAX=10; let dbp=null; const reg={}, view={};
+  const db=()=>dbp||(dbp=new Promise((ok,ko)=>{ try{ const r=indexedDB.open(DBN,1);
+    r.onupgradeneeded=()=>{ const d=r.result; const m=d.createObjectStore('meta',{keyPath:'id',autoIncrement:true}); m.createIndex('k','k'); d.createObjectStore('data'); };
+    r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } }));
+  const req=r=>new Promise((ok,ko)=>{ r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); });
+  async function list(k){ try{ const d=await db(); const a=await req(d.transaction('meta').objectStore('meta').index('k').getAll(k)); return (a||[]).sort((x,y)=>y.ts-x.ts); }catch(e){ return []; } }
+  async function get(id){ const d=await db(); return req(d.transaction('data').objectStore('data').get(id)); }
+  const clean=x=>JSON.parse(JSON.stringify(x,(key,v)=>typeof v==='function'||(typeof Element!=='undefined'&&v instanceof Element)?undefined:v));
+  async function save(k,meta,data){
+    try{ const d=await db(); let body=data;
+      try{ structuredClone(body); }catch(e){ body=clean(body); }
+      const id=meta.ts*100+Math.floor(Math.random()*100), t=d.transaction(['meta','data'],'readwrite');
+      const done=new Promise((ok,ko)=>{ t.oncomplete=ok; t.onerror=()=>ko(t.error); t.onabort=()=>ko(t.error); });
+      try{ t.objectStore('data').put(body,id); }catch(e){ t.objectStore('data').put(clean(body),id); }
+      t.objectStore('meta').put({id,k,ts:meta.ts,sum:meta.sum||'',tf:meta.tf||''});
+      await done;
+      const all=await list(k); if(all.length>MAX){ const t2=d.transaction(['meta','data'],'readwrite'); all.slice(MAX).forEach(x=>{ t2.objectStore('meta').delete(x.id); t2.objectStore('data').delete(x.id); }); }
+      view[k]={id,ts:meta.ts,sum:meta.sum||'',tf:meta.tf||'',latest:true}; paint(k); return id;
+    }catch(e){ console.log('SNAP save',k,e); view[k]={ts:meta.ts,sum:meta.sum||'',tf:meta.tf||'',latest:true,unsaved:true}; paint(k); }
+  }
+  async function open(k,id,latest){ try{ const all=await list(k); const m=id?all.find(x=>x.id===id):all[0]; if(!m) return false;
+      const data=await get(m.id); if(data==null) return false; view[k]={...m,latest:latest!=null?latest:m.id===all[0].id};
+      reg[k]&&reg[k].apply(data,view[k]); paint(k); return true; }catch(e){ console.log('SNAP open',k,e); return false; } }
+  const pad=n=>String(n).padStart(2,'0');
+  const fecha=ts=>{ const d=new Date(ts); return `${d.toLocaleDateString('es',{weekday:'short'}).replace('.','')} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
+  const hora=ts=>{ const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const corto=ts=>{ const d=new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hora(ts)}`; };
+  const hace=ms=>{ const m=Math.max(0,Math.round(ms/6e4)); if(m<1) return 'hace un momento'; if(m<60) return `hace ${m} min`; const h=Math.floor(m/60); if(h<24) return `hace ${h} h${m%60?` ${m%60} min`:''}`; const dd=Math.floor(h/24); return `hace ${dd} día${dd>1?'s':''}`; };
+  function html(k){ const v=view[k], R=reg[k];
+    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div><div class="snapl" id="snapL_${k}"></div></div>`;
+    const age=Date.now()-v.ts;
+    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div>
+      ${v.sum?`<div class="snaps">${v.sum}</div>`:''}
+      ${!v.latest?`<div class="snapold">👁 Viendo escaneo del ${corto(v.ts)} · <a data-snaplast="${k}">volver al último</a></div>`:age>36e5?`<div class="snapwarn">⚠️ Resultados de hace más de 1 hora: los precios pueden haber cambiado. Toca <b>${R?R.btn:'▶ Escanear'}</b> para actualizar.</div>`:''}
+      ${v.unsaved?'<div class="snaps">No se pudo guardar en el teléfono (memoria llena).</div>':''}
+      <div class="snapl" id="snapL_${k}"></div></div>`; }
+  function paint(k){ const R=reg[k]; if(!R) return; const el=document.getElementById(R.box); if(el) el.innerHTML=html(k); }
+  async function hist(k){ const el=document.getElementById('snapL_'+k); if(!el) return; if(el.classList.contains('open')){ el.classList.remove('open'); return; }
+    const all=await list(k); el.innerHTML=all.length?`<div class="snaplh">🕘 Historial · últimos ${all.length} escaneos</div>`+all.map(x=>`<div class="snapr${view[k]&&view[k].id===x.id?' on':''}"><b>${corto(x.ts)}</b><span>${x.tf?x.tf+' · ':''}${x.sum||''}</span><a data-snapview="${k}" data-id="${x.id}">Ver ›</a></div>`).join(''):'<div class="snaps">Sin escaneos guardados todavía.</div>';
+    el.classList.add('open'); }
+  document.addEventListener('click',e=>{ const a=e.target.closest('[data-snaphist],[data-snapview],[data-snaplast]'); if(!a) return; e.preventDefault(); e.stopPropagation();
+    if(a.dataset.snaphist) hist(a.dataset.snaphist);
+    else if(a.dataset.snapview) open(a.dataset.snapview,+a.dataset.id);
+    else open(a.dataset.snaplast,null,true); },true);
+  setInterval(()=>document.querySelectorAll('[data-snapts]').forEach(el=>{ el.textContent=`(${hace(Date.now()-(+el.dataset.snapts))})`; }),30000);
+  return { register(k,o){ reg[k]=o; paint(k); }, save, open, paint, view, latest:k=>open(k,null,true), isOld:k=>!!(view[k]&&!view[k].latest), hora, corto };
+})();
+// las funciones no se guardan en el teléfono: se reconstruye la línea de tendencia al abrir un escaneo guardado
+function v3Hyd(r){ const t=r&&r.tl; if(t&&typeof t.valueAt!=='function'&&t.la!=null){ const sh=r.dir==='short'; t.valueAt=i=>{ const v=Math.exp(t.la+t.slope*(i-t.a)); return sh?1/v:v; }; } return r; }
 /* ===================== CONFIGURACIÓN ===================== */
 const ENDPOINTS = {
   futures: { bases:['https://fapi.binance.com'], info:'/fapi/v1/exchangeInfo', ticker:'/fapi/v1/ticker/24hr', klines:'/fapi/v1/klines' },
@@ -2209,7 +2276,7 @@ function cardHTML(r){
   <div class="cbody">
     <div class="row"><span class="sym"><span class="st" style="background:${r.dir==='short'?'#7f1d1d':'#14532d'};color:${r.dir==='short'?'#fecaca':'#bbf7d0'};margin-right:6px;vertical-align:2px">${r.dir==='short'?'SHORT':'LONG'}</span>${r.symbol.replace('USDT','')}<span style="color:var(--mut);font-weight:400">/USDT · ${TF_LABEL[r.tf]}</span></span>
       <span class="scorebox"><span class="score" style="background:${scoreColor(r.score)}">${r.score}/100</span>${r.ctxAdj?`<span class="scoreadj">base ${r.baseScore} · ${r.ctxAdj>0?'+':'−'}${Math.abs(r.ctxAdj)}</span>`:''}</span></div>
-    <div class="row cmeta"><span class="cses">${statusBadge(r.st)}${r.session?`<span class="sesn">🕒 ${r.session}</span>`:''}${r.pinned?'<span class="badge-pin">📌 Fijo</span>':''}${r.isNew?'<span class="badge-new">NUEVA</span>':''}</span>${starBtnHTML(r,'data-act="star"')}</div>
+    <div class="row cmeta"><span class="cses">${statusBadge(r.st)}${r.session?`<span class="sesn">🕒 ${r.session}</span>`:''}${r.pinned?'<span class="badge-pin">📌 Fijo</span>':''}${r.isNew?'<span class="badge-new">NUEVA</span>':''}${r.at?`<span class="sesn">🕘 ${SNAP.hora(r.at)}</span>`:''}</span>${starBtnHTML(r,'data-act="star"')}</div>
     ${lateNote(r,r.st)}
     <div class="ctxline">${cardCtxRow(r).replace('>₿ BTC ','>₿ ')}
     <div class="tags row1">
@@ -3041,7 +3108,7 @@ async function scanAll(opts={}){
   if(state.running) return;
   const cfg=getCfg(); state.cfg=cfg;
   if(opts.forceBoth) cfg.dir='both';   // análisis automático: siempre LONG y SHORT
-  state.running=true; state.abort=false; state.results=[]; state.sigId=0;
+  state.running=true; state.abort=false; state.results=[]; state.sigId=0; state._ts=Date.now(); state._np=0;
   const sessionName = opts.sessionName || sessionLabelNow();
   $('scanBtn').disabled=true; $('stopBtn').disabled=false; $('bar').style.width='0';
   renderResults(); $('emptyMsg').style.display='none';
@@ -3055,7 +3122,7 @@ async function scanAll(opts={}){
       cfg.market='spot'; $('market').value='spot';
       uni=await getUniverse('spot',cfg.minVol);
     }
-    setStatus(`${uni.length} pares con volumen ≥ ${fmtVol(cfg.minVol)}. Analizando…`);
+    setStatus(`${uni.length} pares con volumen ≥ ${fmtVol(cfg.minVol)}. Analizando…`); state._np=uni.length;
     let done=0, errors=0, idx=0;
     const worker=async()=>{
       while(idx<uni.length && !state.abort){
@@ -3066,7 +3133,7 @@ async function scanAll(opts={}){
           if(cfg.closedOnly) K=K.slice(0,-1);
           for(const dir of dirsOf(cfg)){
             const r=analyzeDir(u.symbol,K,cfg,u.vol,dir);
-            if(r){ r.id=++state.sigId; r.session=sessionName; state.results.push(r); renderResults(); }
+            if(r){ r.id=++state.sigId; r.session=sessionName; r.at=state._ts; state.results.push(r); renderResults(); }
           }
         }catch(e){ errors++; }
         done++;
@@ -3085,7 +3152,9 @@ async function scanAll(opts={}){
     state.running=false; $('scanBtn').disabled=false; $('stopBtn').disabled=true;
     if(opts.auto && !state.abort) autoNotifyNew(sessionName);
     else { state.results.forEach(r=>{ if(countsForSeen(r) && isNewSignal(r)) r.isNew=true; }); markSeen(state.results.filter(countsForSeen)); }
+    state.results.forEach(r=>{ if(!r.at) r.at=state._ts; });
     renderResults();
+    if(state._np) SNAP.save('v3',{ts:state._ts,tf:TF_LABEL[cfg.tf],sum:`${TF_LABEL[cfg.tf]} · ${state._np} pares · ${state.results.length} setup(s)${state.abort?' · detenido antes de terminar':''}`},{results:state.results,cfg});
   }
 }
 
@@ -3120,7 +3189,8 @@ function exportCSV(){
 }
 
 $('scanBtn').onclick=()=>scanAll();
-loadKz();
+SNAP.register('v3',{box:'v3Snap',btn:'▶ Analizar',apply:d=>{ state.results=(d.results||[]).map(v3Hyd); if(d.cfg) state.cfg=d.cfg; renderResults(); const em=$('emptyMsg'); if(em) em.style.display=state.results.length?'none':''; }});
+loadKz(); $('autoOn').checked=false;
 ['kzHours','kzEvery','kzMinScore','kzStates','kzWeekend'].forEach(id=>$(id).onchange=()=>{ saveKz(); tick(); });
 $('autoOn').onchange=async e=>{
   if(e.target.checked){
@@ -3138,7 +3208,7 @@ loadHist(); $('histCount').textContent=hist.length;
 // al abrir la página, el seguimiento se actualiza solo
 setTimeout(async ()=>{
   if(hist.length){ $('histStatus').textContent='Actualizando el seguimiento automáticamente…'; try{ await updateTracking(); }catch(e){} }
-  if(!state.running){ setStatus('Escaneo automático al abrir (LONG y SHORT)…'); await scanAll({forceBoth:true}); }
+  if(!state.running){ if(await SNAP.latest('v3')) setStatus('Mostrando el último escaneo guardado. Toca ▶ Analizar para actualizar.'); else setStatus('Toca ▶ Analizar para escanear.'); }
 }, 800);
 function showTab(which){
   $('viewAj').style.display=which==='aj'?'':'none'; $('tabAj').classList.toggle('on',which==='aj');
@@ -3696,10 +3766,10 @@ function renderPlus(){
   const dot=!b?'#64748b':b.trend==='up'?'#22c55e':b.trend==='down'?'#ef4444':'#eab308';
   const act=plusSeg.filter(s=>!s.closedAt), cl=plusSeg.filter(s=>s.closedAt);
   const fol=new Set(plusSeg.filter(s=>!s.closedAt).map(s=>s.key));
-  const news=plusState.results.filter(x=>!fol.has(x.key) && x.scannedAt+PLUS.validMin*60000>Date.now());
+  const news=plusState.results.filter(x=>!fol.has(x.key));
   $('plusSt').innerHTML = plusState.running ? `⏳ ${plusState.prog||'Escaneando…'}`
     : plusState.scannedAt ? `Escaneado ${svFmt(new Date(plusState.scannedAt),{hour:'numeric',minute:'2-digit',hour12:true})} · ${news.length} nueva(s) · ${act.length} en seguimiento · <a id="plusAgain" style="color:#c4b5fd;cursor:pointer">🔄 Escanear de nuevo</a>${plusState.msg?` · <span style="color:#fca5a5">${plusState.msg}</span>`:''}`
-    : 'Toca la burbuja para escanear.';
+    : 'Toca ▶ Escanear.';
   box.innerHTML=`<div class="bar"><span class="dot" style="background:${dot};box-shadow:0 0 8px ${dot}"></span><b>BTC 15m</b>${b?chip('Estructura',b.est,'est')+chip('Momento',b.mom,'mom')+chip('Flujo',b.flujo,'flujo'):'<span style="color:var(--mut)">—</span>'}${plusTipHTML(b)}<span style="margin-left:auto;color:var(--mut)">${kz?`${kz.S.id==='nyc'?'NY':kz.S.name} ${plusMins(kz.left).replace(' h ','h').replace(' min','m')}`:'Fuera de killzone'}</span></div>
     ${act.length+cl.length?`<div class="sech">📍 EN SEGUIMIENTO (${act.length+cl.length})</div>`:''}
     ${act.map(s=>plusCardHTML(s,true)).join('')}
@@ -3720,13 +3790,13 @@ function renderPlus(){
 }
 async function plusRun(){
   if(plusState.running) return;
-  plusState.running=true; plusState.msg=''; plusState.prog='Actualizando seguimiento…'; renderPlus();
+  plusState.running=true; plusState.msg=''; plusState.prog='Actualizando seguimiento…'; plusState.np=0; $('plusGo').disabled=true; renderPlus(); const tsScan=Date.now();
   try{
     await plusUpdateSeg(); renderPlus();
     const cfg=getCfg(); let market=cfg.market, uni;
     plusState.prog='Descargando la lista de criptomonedas…'; renderPlus();
     try{ uni=await getUniverse(market,cfg.minVol); }catch(e){ if(market!=='futures') throw e; market='spot'; uni=await getUniverse('spot',cfg.minVol); }
-    plusState.btc=await plusBtc(market);
+    plusState.np=uni.length; plusState.btc=await plusBtc(market);
     const btc15=plusState.btc.trend, out=[]; let i=0, done=0;
     const work=async()=>{ while(i<uni.length){ const u=uni[i++];
       try{ const K=await plusKlines(market,u.symbol);
@@ -3735,13 +3805,15 @@ async function plusRun(){
     await Promise.all(Array.from({length:CONCURRENCY},work));
     plusState.results=out.sort((a,b)=>b.score-a.score).slice(0,PLUS.maxShow); plusState.scannedAt=Date.now();
   }catch(e){ plusState.msg='No se pudo escanear (revisa la conexión)'; }
-  plusState.running=false; renderPlus();
+  plusState.running=false; $('plusGo').disabled=false; renderPlus();
+  if(plusState.np&&!plusState.msg) SNAP.save('plus',{ts:tsScan,tf:'15M',sum:`15M · ${plusState.np} pares · ${plusState.results.length} señal(es) Plus`},{results:plusState.results,btc:plusState.btc,scannedAt:plusState.scannedAt});
 }
 let plusTimer=null;
-function plusOpen(){ $('plusPanel').classList.add('open'); renderPlus(); plusRun();
+function plusOpen(){ $('plusPanel').classList.add('open'); renderPlus(); if(!plusState.scannedAt&&!plusState.running) SNAP.latest('plus');
   clearInterval(plusTimer); plusTimer=setInterval(async()=>{ if(!$('plusPanel').classList.contains('open')) return clearInterval(plusTimer); if(!plusState.running){ await plusUpdateSeg(); renderPlus(); } }, 60000); }
 function plusClose(){ $('plusPanel').classList.remove('open'); clearInterval(plusTimer); }
-$('plusFab').onclick=plusOpen; $('plusX').onclick=plusClose;
+$('plusFab').onclick=plusOpen; $('plusX').onclick=plusClose; $('plusGo').onclick=()=>plusRun();
+SNAP.register('plus',{box:'plusSnap',btn:'▶ Escanear',apply:d=>{ plusState.results=d.results||[]; plusState.btc=d.btc||null; plusState.scannedAt=d.scannedAt||0; renderPlus(); }});
 /* ===================== BURBUJA «1000 VELAS» ===================== */
 // Analiza de nuevo cada señal del último escaneo con 1000 velas de 15m (siempre 15m, aunque el escaneo use otra temporalidad). El % se corrige con el test de 50 pares (15m, 1000 velas, 18/11/2026).
 const K1_CAL=[0.95,0.74,0.61,0.63,0.64,0.52,0.39,0.41];
@@ -3794,7 +3866,10 @@ function k1Box(x){
 }
 async function k1Open(){
   $('k1Panel').classList.add('open');
-  const st=$('k1St'), body=$('k1Body');
+  if(!k1Busy&&!k1Last.length&&!$('k1Body').innerHTML.trim()){ if(!(await SNAP.latest('k1'))) $('k1St').textContent='Toca ▶ Analizar para revisar con 1000 velas las señales del último escaneo de v3.'; }
+}
+async function k1Run(){
+  const st=$('k1St'), body=$('k1Body'); const tsScan=Date.now();
   const src=k1Src();
   if(!src.length){ st.textContent=''; body.innerHTML='<div class="k1c"><div class="nos">Aún no hay señales. Toca «Analizar todas» y luego abre esta burbuja.</div></div>'; return; }
   if(k1Busy) return; k1Busy=true;
@@ -3824,6 +3899,7 @@ async function k1Open(){
     out.push(x); draw(false);
   }
   draw(true); k1Busy=false;
+  SNAP.save('k1',{ts:tsScan,tf:'15M',sum:`Top ${k1Last.length} de ${src.length} señal(es) del escaneo de v3`},{list:k1Last,n:src.length});
 }
 function buildK1Image(list, stp){
   const W=1080, P=50, F='system-ui,-apple-system,Segoe UI,Roboto,sans-serif', BH=250, top=300, H=top+list.length*BH+120;
@@ -3904,7 +3980,7 @@ async function bolLoad(force){
   let ok=false;
   for(const u of BOL_URLS){
     try{ const r=await fetch(u+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); const j=await r.json(); if(!j||!j.sig) throw new Error('formato');
-      if(!BOL.base || j.gen>=BOL.base.gen) BOL.base=j; ok=true; break; }catch(e){ BOL.err=e.message; }
+      if(!BOL.base || j.gen>=BOL.base.gen || force) BOL.base=j; ok=true; break; }catch(e){ BOL.err=e.message; }
   }
   for(const x of BOL_URLS.map(x=>x.replace('bolsa.json','bolsa24.json'))){ try{ const r=await fetch(x+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) continue; const j=await r.json(); if(j&&j.sig){ if(!BOL.d24||j.gen>=BOL.d24.gen) BOL.d24=j; break; } }catch(e){} }
   try{ const u=(ok?BOL_URLS:BOL_URLS).map(x=>x.replace('bolsa.json','plan.json')); for(const x of u){ try{ const r=await fetch(x+'?t='+Date.now(),{cache:'no-store'}); if(!r.ok) continue; const j=await r.json(); if(j&&j.para){ BOL.plan=j; break; } }catch(e){} } }catch(e){}
@@ -3912,6 +3988,7 @@ async function bolLoad(force){
   if(ok||BOL.d24) BOL.err='';
   if(!ok&&!BOL.d24) BOL.err='No se pudieron leer los datos de bolsa. Revisa que el robot de GitHub esté activo (pestaña Actions de tu repositorio).';
   bolRender(); bolBadge();
+  if(ok||BOL.d24){ const g=(BOL.base||BOL.d24).gen; SNAP.save('bol',{ts:Date.now(),tf:'',sum:`Datos del robot de GitHub generados el ${g?SNAP.corto(g):'—'} · ${BOL.base&&BOL.base.sig?BOL.base.sig.length:0} acciones`},{base:BOL.base||null,d24:BOL.d24||null,plan:BOL.plan||null}); }
 }
 function bolSync(){ BOL.data= BOL.cfg.uni==='bx24' ? (BOL.d24||null) : (BOL.base||null); }
 function bolBadge(){ const b=$('bolCnt'); if(!b) return; bolSync(); const n=BOL.data?bolList().length:0; b.textContent=n; b.style.display=n?'block':'none'; }
@@ -4257,7 +4334,8 @@ function jxInit(){
 }
 jxInit();
 function bolInit(){
-  $('bolFab').onclick=()=>{ $('bolPanel').classList.add('open'); bolRender(); if(!BOL.base||Date.now()-BOL.base.gen>10*6e4) bolLoad(); };
+  SNAP.register('bol',{box:'bolSnap',btn:'🔍 Analizar todas',apply:d=>{ BOL.base=d.base||null; BOL.d24=d.d24||null; if(d.plan) BOL.plan=d.plan; bolRender(); bolBadge(); }});
+  $('bolFab').onclick=()=>{ $('bolPanel').classList.add('open'); bolRender(); if(!BOL.base&&!BOL.loading) SNAP.latest('bol'); };
   $('bolX').onclick=()=>$('bolPanel').classList.remove('open');
   $('bolPanel').addEventListener('click',e=>{ if(e.target.id==='bolPanel') $('bolPanel').classList.remove('open'); });
   $('bolTabs').onclick=e=>{ const b=e.target.closest('[data-tab]'); if(!b) return; BOL.tab=b.dataset.tab; bolRender(); };
@@ -4286,7 +4364,8 @@ function bolInit(){
   bolBadge();
 }
 bolInit();
-$('k1Fab').onclick=k1Open; $('k1X').onclick=()=>$('k1Panel').classList.remove('open');
+$('k1Fab').onclick=k1Open; $('k1X').onclick=()=>$('k1Panel').classList.remove('open'); $('k1Go').onclick=()=>k1Run();
+SNAP.register('k1',{box:'k1Snap',btn:'▶ Analizar',apply:d=>{ k1Last=(d.list||[]); k1Last.forEach(x=>{ v3Hyd(x.r); v3Hyd(x.src); }); $('k1St').textContent=`Top ${k1Last.length} de ${d.n||k1Last.length} señal(es) · escaneo guardado.`; $('k1Body').innerHTML=k1Last.map((x,i)=>k1Box(x).replace('<div class="k1h">',`<div class="k1h"><span class="rk">#${i+1}</span>`)).join(''); }});
 $('k1Panel').addEventListener('click',e=>{ if(e.target.id==='k1Panel') $('k1Panel').classList.remove('open'); });
 k1Badge();
 
@@ -4839,7 +4918,7 @@ function tfRender(){
   }
 }
 async function tfScan(){
-  if(TF.run) return; TF.run=true; TF.abort=false; TF.res=[]; $('tfGo').disabled=true; $('tfStop').disabled=false; tfRender();
+  if(TF.run) return; TF.run=true; TF.abort=false; TF.res=[]; const tsScan=Date.now(); $('tfGo').disabled=true; $('tfStop').disabled=false; tfRender();
   const cfg=getCfg({force:true}); cfg.market='futures'; const strict=getCfg();
   try{
     $('tfSt').textContent='Buscando contratos TradFi en Binance Futures…';
@@ -4861,10 +4940,12 @@ async function tfScan(){
     try{ await enrichContext(cfg, TF.res, false); TF.res.forEach(r=>{ r.meetsFilters=r.score>=strict.minScore&&r.cores>=strict.minCores; }); }catch(e){}
     $('tfSt').textContent=`${TF.abort?'Detenido':'Terminado'}: ${TF.uni.length} contratos · ${TF.res.filter(r=>r.meetsFilters).length} cumplen tus filtros (${TF_LABEL[cfg.tf]}).`;
   }catch(e){ $('tfSt').textContent='❌ No se pudo leer Binance Futures: '+(e.message||e); }
-  finally{ TF.run=false; $('tfGo').disabled=false; $('tfStop').disabled=true; tfRender(); }
+  finally{ TF.run=false; $('tfGo').disabled=false; $('tfStop').disabled=true; tfRender();
+    if(TF.uni.length) SNAP.save('tf',{ts:tsScan,tf:TF_LABEL[cfg.tf],sum:`${TF_LABEL[cfg.tf]} · ${TF.uni.length} contratos · ${TF.res.filter(r=>r.meetsFilters).length} cumplen tus filtros${TF.abort?' · detenido':''}`},{res:TF.res}); }
 }
 (function(){
-  $('tfFab').onclick=()=>{ $('tfPanel').classList.add('open'); tfRender(); if(!TF.res.length&&!TF.run) tfScan(); };
+  SNAP.register('tf',{box:'tfSnap',btn:'▶ Analizar',apply:d=>{ TF.res=(d.res||[]).map(v3Hyd); tfRender(); $('tfSt').textContent='Mostrando un escaneo guardado · toca ▶ Analizar para actualizar.'; }});
+  $('tfFab').onclick=()=>{ $('tfPanel').classList.add('open'); tfRender(); if(!TF.res.length&&!TF.run) SNAP.latest('tf'); };
   $('tfX').onclick=()=>$('tfPanel').classList.remove('open');
   $('tfPanel').addEventListener('click',e=>{ if(e.target.id==='tfPanel') $('tfPanel').classList.remove('open'); });
   $('tfGo').onclick=tfScan; $('tfStop').onclick=()=>{ TF.abort=true; };
@@ -5120,7 +5201,7 @@ async function rgOne(sym,vol){
   return out;
 }
 async function rgScan(){
-  if(RG.run) return; RG.run=true; RG.abort=false; RG.res=[]; $('rgGo').disabled=true; $('rgStop').disabled=false; rgRender();
+  if(RG.run) return; RG.run=true; RG.abort=false; RG.res=[]; RG.nPares=0; const tsScan=Date.now(); $('rgGo').disabled=true; $('rgStop').disabled=false; rgRender();
   try{
     $('rgSt').textContent='Leyendo pares de Binance Futures…';
     const uni=await getUniverse('futures', getCfg().minVol); RG.nPares=uni.length;
@@ -5132,7 +5213,8 @@ async function rgScan(){
     await Promise.all(Array.from({length:CONCURRENCY},work));
     $('rgSt').textContent=`${RG.abort?'Detenido':'Listo'}: ${done} pares · ${RG.res.length} con rango, canal o triángulo · velas 1H · ${localStamp().text}`;
   }catch(e){ $('rgSt').textContent='❌ No se pudo leer Binance Futures: '+(e.message||e); }
-  finally{ RG.run=false; $('rgGo').disabled=false; $('rgStop').disabled=true; rgRender(); }
+  finally{ RG.run=false; $('rgGo').disabled=false; $('rgStop').disabled=true; rgRender();
+    if(RG.nPares) SNAP.save('rg',{ts:tsScan,tf:'1H',sum:`1H · ${RG.nPares} pares · ${RG.res.length} con rango, canal o triángulo${RG.abort?' · detenido':''}`},{res:RG.res,btc:RG.btc}); }
 }
 async function rgUno(){
   let s=($('rgSym').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''); if(!s) return; if(!/USDT$/.test(s)) s+='USDT';
@@ -5145,7 +5227,8 @@ async function rgUno(){
   rgRender();
 }
 (function(){
-  $('rgFab').onclick=()=>{ $('rgPanel').classList.add('open'); rgRender(); if(!RG.res.length&&!RG.run) rgScan(); };
+  SNAP.register('rg',{box:'rgSnap',btn:'▶ Escanear',apply:d=>{ RG.res=d.res||[]; RG.btc=d.btc||RG.btc; RG.f='all'; rgRender(); $('rgSt').textContent='Mostrando un escaneo guardado · toca ▶ Escanear para actualizar.'; }});
+  $('rgFab').onclick=()=>{ $('rgPanel').classList.add('open'); rgRender(); if(!RG.res.length&&!RG.run) SNAP.latest('rg'); };
   $('rgX').onclick=()=>$('rgPanel').classList.remove('open');
   $('rgPanel').addEventListener('click',e=>{ if(e.target.id==='rgPanel') $('rgPanel').classList.remove('open'); });
   $('rgGo').onclick=rgScan; $('rgStop').onclick=()=>{ RG.abort=true; $('rgStop').disabled=true; };
@@ -5286,7 +5369,7 @@ function rbRender(){
   box.querySelectorAll('[data-rbdl]').forEach(e=>e.onclick=()=>{ const o=rbImage(L[+e.dataset.rbdl]); showAndDownload(o.cv,o.name,e); });
 }
 async function rbScan(){
-  if(RB.run) return; RB.run=true; RB.abort=false; RB.res=[]; $('rbGo').disabled=true; $('rbStop').disabled=false; rbRender();
+  if(RB.run) return; RB.run=true; RB.abort=false; RB.res=[]; RB.nPares=0; const tsScan=Date.now(); $('rbGo').disabled=true; $('rbStop').disabled=false; rbRender();
   try{
     $('rbSt').textContent='Leyendo pares de Binance Futures…';
     const uni=await getUniverse('futures', getCfg().minVol); RB.nPares=uni.length;
@@ -5298,7 +5381,8 @@ async function rbScan(){
     await Promise.all(Array.from({length:CONCURRENCY},work));
     $('rbSt').textContent=`${RB.abort?'Detenido':'Listo'}: ${done} pares · ${RB.res.filter(r=>r.st==='go').length} listos · ${RB.res.filter(r=>r.st==='near').length} cerca · velas ${RB_TFL[RB.tf]} · ${localStamp().text}`;
   }catch(e){ $('rbSt').textContent='❌ No se pudo leer Binance Futures: '+(e.message||e); }
-  finally{ RB.run=false; $('rbGo').disabled=false; $('rbStop').disabled=true; rbRender(); }
+  finally{ RB.run=false; $('rbGo').disabled=false; $('rbStop').disabled=true; rbRender();
+    if(RB.nPares) SNAP.save('rb',{ts:tsScan,tf:RB_TFL[RB.tf],sum:`${RB_TFL[RB.tf]} · ${RB.nPares} pares · ${RB.res.filter(r=>r.st==='go').length} listos · ${RB.res.filter(r=>r.st==='near').length} cerca${RB.abort?' · detenido':''}`},{res:RB.res,tf:RB.tf,btc:RB.btc}); }
 }
 async function rbUno(){
   let s=($('rbSym').value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,''); if(!s) return; if(!/USDT$/.test(s)) s+='USDT';
@@ -5311,14 +5395,15 @@ async function rbUno(){
   rbRender();
 }
 (function(){
-  $('rbFab').onclick=()=>{ $('rbPanel').classList.add('open'); rbRender(); if(!RB.res.length&&!RB.run) rbScan(); };
+  SNAP.register('rb',{box:'rbSnap',btn:'▶ Escanear',apply:d=>{ RB.res=d.res||[]; if(d.tf) RB.tf=d.tf; RB.btc=d.btc||RB.btc; RB.f='all'; rbRender(); $('rbSt').textContent='Mostrando un escaneo guardado · toca ▶ Escanear para actualizar.'; }});
+  $('rbFab').onclick=()=>{ $('rbPanel').classList.add('open'); rbRender(); if(!RB.res.length&&!RB.run) SNAP.latest('rb'); };
   $('rbX').onclick=()=>$('rbPanel').classList.remove('open');
   $('rbPanel').addEventListener('click',e=>{ if(e.target.id==='rbPanel') $('rbPanel').classList.remove('open'); });
   $('rbGo').onclick=rbScan; $('rbStop').onclick=()=>{ RB.abort=true; $('rbStop').disabled=true; };
   $('rbUnBtn').onclick=()=>{ const o=$('rbOneRow'); o.classList.toggle('open'); if(o.classList.contains('open')) $('rbSym').focus(); };
   $('rbOneGo').onclick=rbUno; $('rbSym').addEventListener('keydown',e=>{ if(e.key==='Enter') rbUno(); });
   $('rbCats').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const f=b.dataset.f;
-    if(f==='1h'||f==='15m'){ if(RB.tf===f||RB.run) return; RB.tf=f; RB.res=[]; rbRender(); rbScan(); return; }
+    if(f==='1h'||f==='15m'){ if(RB.tf===f||RB.run) return; RB.tf=f; RB.res=[]; rbRender(); $('rbSt').textContent=`Velas ${RB_TFL[f]} · toca ▶ Escanear.`; return; }
     RB.f=f; rbRender(); };
 })();
 

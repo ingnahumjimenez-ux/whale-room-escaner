@@ -98,6 +98,13 @@
 .jbt a{border:1px solid var(--line);color:var(--tx)}.jbt .dl{background:#16a34a;border-color:#16a34a;color:#fff}
 .jliq{font-size:11px;color:#8a9bb0}
 .sig details summary{font-size:11.5px}
+.snapbox{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12.5px;line-height:1.45}
+.snaph{display:flex;align-items:center;gap:8px;justify-content:space-between}.snaph>span{flex:1}
+.snapbtn{background:transparent;border:1px solid #334155;color:#e5e7eb;border-radius:8px;padding:5px 9px;font-size:12px;white-space:nowrap;cursor:pointer}
+.snaps,.snapago{color:#8a9bb0}.snapold{margin-top:6px;background:#1e293b;border-radius:8px;padding:5px 8px;color:#bfdbfe}.snapold a{color:#93c5fd;cursor:pointer;text-decoration:underline}
+.snapwarn{margin-top:6px;background:#3b2a05;border:1px solid #f59e0b;color:#fde68a;border-radius:8px;padding:5px 8px}
+.snapl{display:none;margin-top:8px}.snapl.open{display:block}.snaplh{font-weight:700;margin-bottom:4px}
+.snapr{display:flex;gap:8px;align-items:center;padding:6px 2px;border-top:1px solid #1e293b;font-size:12px}.snapr span{flex:1;color:#cbd5e1}.snapr a{color:#93c5fd;cursor:pointer}.snapr.on{background:#172033}
 </style>
 </head>
 <body>
@@ -110,6 +117,7 @@
   <div class="onerow" id="oneRow"><input id="one" placeholder="Par, ej. GRAMUSDT"><button id="goOne">Analizar</button></div>
   <div class="prog"><i id="pbar"></i></div>
   <div class="jst"><span id="status">Toca ▶ Escanear. Tarda 1–2 minutos.</span></div>
+  <div id="jxSnap"></div>
   <div class="err" id="err"></div>
   <div class="res" id="res"></div>
   <div id="cfgBox">
@@ -296,6 +304,56 @@ if(typeof module!=='undefined') module.exports={analizar,analizarShort,analizarP
 </script>
 
 <script>
+/* ===================== ESCANEOS GUARDADOS · hora + resultados + historial (manual) ===================== */
+const SNAP=(()=>{
+  const DBN='escaner_v3_escaneos', MAX=10; let dbp=null; const reg={}, view={};
+  const db=()=>dbp||(dbp=new Promise((ok,ko)=>{ try{ const r=indexedDB.open(DBN,1);
+    r.onupgradeneeded=()=>{ const d=r.result; const m=d.createObjectStore('meta',{keyPath:'id',autoIncrement:true}); m.createIndex('k','k'); d.createObjectStore('data'); };
+    r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } }));
+  const req=r=>new Promise((ok,ko)=>{ r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); });
+  async function list(k){ try{ const d=await db(); const a=await req(d.transaction('meta').objectStore('meta').index('k').getAll(k)); return (a||[]).sort((x,y)=>y.ts-x.ts); }catch(e){ return []; } }
+  async function get(id){ const d=await db(); return req(d.transaction('data').objectStore('data').get(id)); }
+  const clean=x=>JSON.parse(JSON.stringify(x,(key,v)=>typeof v==='function'||(typeof Element!=='undefined'&&v instanceof Element)?undefined:v));
+  async function save(k,meta,data){
+    try{ const d=await db(); let body=data;
+      try{ structuredClone(body); }catch(e){ body=clean(body); }
+      const id=meta.ts*100+Math.floor(Math.random()*100), t=d.transaction(['meta','data'],'readwrite');
+      const done=new Promise((ok,ko)=>{ t.oncomplete=ok; t.onerror=()=>ko(t.error); t.onabort=()=>ko(t.error); });
+      try{ t.objectStore('data').put(body,id); }catch(e){ t.objectStore('data').put(clean(body),id); }
+      t.objectStore('meta').put({id,k,ts:meta.ts,sum:meta.sum||'',tf:meta.tf||''});
+      await done;
+      const all=await list(k); if(all.length>MAX){ const t2=d.transaction(['meta','data'],'readwrite'); all.slice(MAX).forEach(x=>{ t2.objectStore('meta').delete(x.id); t2.objectStore('data').delete(x.id); }); }
+      view[k]={id,ts:meta.ts,sum:meta.sum||'',tf:meta.tf||'',latest:true}; paint(k); return id;
+    }catch(e){ console.log('SNAP save',k,e); view[k]={ts:meta.ts,sum:meta.sum||'',tf:meta.tf||'',latest:true,unsaved:true}; paint(k); }
+  }
+  async function open(k,id,latest){ try{ const all=await list(k); const m=id?all.find(x=>x.id===id):all[0]; if(!m) return false;
+      const data=await get(m.id); if(data==null) return false; view[k]={...m,latest:latest!=null?latest:m.id===all[0].id};
+      reg[k]&&reg[k].apply(data,view[k]); paint(k); return true; }catch(e){ console.log('SNAP open',k,e); return false; } }
+  const pad=n=>String(n).padStart(2,'0');
+  const fecha=ts=>{ const d=new Date(ts); return `${d.toLocaleDateString('es',{weekday:'short'}).replace('.','')} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
+  const hora=ts=>{ const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const corto=ts=>{ const d=new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hora(ts)}`; };
+  const hace=ms=>{ const m=Math.max(0,Math.round(ms/6e4)); if(m<1) return 'hace un momento'; if(m<60) return `hace ${m} min`; const h=Math.floor(m/60); if(h<24) return `hace ${h} h${m%60?` ${m%60} min`:''}`; const dd=Math.floor(h/24); return `hace ${dd} día${dd>1?'s':''}`; };
+  function html(k){ const v=view[k], R=reg[k];
+    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div><div class="snapl" id="snapL_${k}"></div></div>`;
+    const age=Date.now()-v.ts;
+    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div>
+      ${v.sum?`<div class="snaps">${v.sum}</div>`:''}
+      ${!v.latest?`<div class="snapold">👁 Viendo escaneo del ${corto(v.ts)} · <a data-snaplast="${k}">volver al último</a></div>`:age>36e5?`<div class="snapwarn">⚠️ Resultados de hace más de 1 hora: los precios pueden haber cambiado. Toca <b>${R?R.btn:'▶ Escanear'}</b> para actualizar.</div>`:''}
+      ${v.unsaved?'<div class="snaps">No se pudo guardar en el teléfono (memoria llena).</div>':''}
+      <div class="snapl" id="snapL_${k}"></div></div>`; }
+  function paint(k){ const R=reg[k]; if(!R) return; const el=document.getElementById(R.box); if(el) el.innerHTML=html(k); }
+  async function hist(k){ const el=document.getElementById('snapL_'+k); if(!el) return; if(el.classList.contains('open')){ el.classList.remove('open'); return; }
+    const all=await list(k); el.innerHTML=all.length?`<div class="snaplh">🕘 Historial · últimos ${all.length} escaneos</div>`+all.map(x=>`<div class="snapr${view[k]&&view[k].id===x.id?' on':''}"><b>${corto(x.ts)}</b><span>${x.tf?x.tf+' · ':''}${x.sum||''}</span><a data-snapview="${k}" data-id="${x.id}">Ver ›</a></div>`).join(''):'<div class="snaps">Sin escaneos guardados todavía.</div>';
+    el.classList.add('open'); }
+  document.addEventListener('click',e=>{ const a=e.target.closest('[data-snaphist],[data-snapview],[data-snaplast]'); if(!a) return; e.preventDefault(); e.stopPropagation();
+    if(a.dataset.snaphist) hist(a.dataset.snaphist);
+    else if(a.dataset.snapview) open(a.dataset.snapview,+a.dataset.id);
+    else open(a.dataset.snaplast,null,true); },true);
+  setInterval(()=>document.querySelectorAll('[data-snapts]').forEach(el=>{ el.textContent=`(${hace(Date.now()-(+el.dataset.snapts))})`; }),30000);
+  return { register(k,o){ reg[k]=o; paint(k); }, save, open, paint, view, latest:k=>open(k,null,true), isOld:k=>!!(view[k]&&!view[k].latest), hora, corto };
+})();
+
 // ====================== INTERFAZ ======================
 const API='https://fapi.binance.com';
 const $=id=>document.getElementById(id);
@@ -386,7 +444,7 @@ function errorMsg(e){
 }
 
 async function escanear(){
-  $('err').style.display='none'; $('go').disabled=$('goOne').disabled=true; $('stop').disabled=false; window._parar=false; resultados=[]; render();
+  $('err').style.display='none'; $('go').disabled=$('goOne').disabled=true; $('stop').disabled=false; window._parar=false; resultados=[]; render(); window._nPares=0; const tsScan=Date.now();
   const c=cfg();
   try{
     $('status').textContent='Descargando lista de contratos…';
@@ -412,6 +470,7 @@ async function escanear(){
   }catch(e){errorMsg(e);$('status').textContent='Error.'}
   $('go').disabled=$('goOne').disabled=false; $('stop').disabled=true; $('csv').disabled=!resultados.length;
   if(window._parar) $('status').textContent='Detenido: '+$('status').textContent.replace(/^Listo: /,'');
+  if(window._nPares){ const nS=e=>resultados.filter(r=>r.estado===e).length; SNAP.save('jx',{ts:tsScan,tf:'1H',sum:`1H · ${window._nPares} pares · ${nS('senal')} señal(es) · ${nS('vigilar')} por vigilar${window._parar?' · detenido':''}`},{resultados}); }
 }
 
 async function uno(){
@@ -654,6 +713,8 @@ $('tSig').onclick=()=>{tab='senal';render()}; $('tWatch').onclick=()=>{tab='vigi
 $('stop').onclick=()=>{window._parar=true; $('stop').disabled=true;};
 $('unPar').onclick=()=>{ const o=$('oneRow'); o.classList.toggle('open'); if(o.classList.contains('open')) $('one').focus(); };
 render();
+SNAP.register('jx',{box:'jxSnap',btn:'▶ Escanear',apply:d=>{ resultados=d.resultados||[]; render(); $('csv').disabled=!resultados.length; $('status').textContent='Mostrando un escaneo guardado · toca ▶ Escanear para actualizar.'; }});
+SNAP.latest('jx');
 window.addEventListener('focus',renderModo); setInterval(renderModo,60000);
 </script>
 </body>
