@@ -958,7 +958,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
 <div id="rgPanel"><div class="sheet"><div class="grab"></div>
   <div class="ph"><h2>▭ Rangos · 1H</h2><button class="x" id="rgX">✕</button></div>
   <div class="pst">Rangos, canales inclinados y triángulos · Binance Futures · motor v3</div>
-  <div class="pst" style="background:#123b38;border:1px solid #14b8a6;color:#99f6e4;border-radius:9px;padding:6px 9px">🧪 Probado: gana siguiendo la tendencia (solo a favor de 4H · stop 1.5 ATR · salir en TP). En los últimos 60 días, casi solo SHORT. Usa riesgo chico.</div>
+  <div class="pst" style="background:#123b38;border:1px solid #14b8a6;color:#99f6e4;border-radius:9px;padding:6px 9px">🧪 Probado 6 meses: casi en cero en general; los triángulos dan +0.12 R y los rangos cortos +0.09 R. Solo esos salen ✅; lo demás es informativo. Úsala como apoyo, con riesgo chico.</div>
   <div class="cats" id="rgCats"><button data-f="all" class="on">Todos</button><button data-f="rango">▭ Rango</button><button data-f="canal">▱ Canal</button><button data-f="tri">◁ Triáng.</button></div>
   <div class="sum" id="rgSum"></div>
   <div class="b3"><button class="primary" id="rgGo">▶ Escanear</button><button class="ghost" id="rgStop" disabled>■ Detener</button><button class="ghost" id="rgUnBtn">🔍 Un par</button></div>
@@ -5076,7 +5076,14 @@ function rgScore(r){
   else s-=15;
   r.score=Math.max(0,Math.min(100,Math.round(s)));
 }
-function rgVerd(r){ // reglas del test 2: solo a favor de 4H (BTC no en contra) · objetivo TP · stop 1.5 ATR
+function rgVerd(r){ // test 5 (6 meses): solo dan ✅ los triángulos SHORT y los rangos cortos; lo demás queda informativo
+  const v=rgVerd0(r); if(!(v[0]==='go'||v[0]==='mid')) return v;
+  if(r.kind==='canal') return ['wt','⏳ SOLO INFORMATIVO','canales: en el test de 6 meses no dieron ventaja (−0.02 R)'];
+  if(r.kind==='tri'&&r.dir==='long') return ['wt','⏳ SOLO INFORMATIVO','triángulo LONG: en el test de 6 meses perdió (−0.03 R)'];
+  if((r.kind||'rango')==='rango'&&(r.R.N>=48||r.R.wPct>10)) return ['wt','⏳ SOLO INFORMATIVO',`rango ${r.R.N>=48?'largo (48+ velas)':'muy ancho (más de 10 %)'}: sin ventaja en el test de 6 meses`];
+  return v;
+}
+function rgVerd0(r){ // reglas del test 2: solo a favor de 4H (BTC no en contra) · objetivo TP · stop 1.5 ATR
   const c=r.ctx||{}, a4=alignOf(c.h4,r.dir), ab=r.symbol==='BTCUSDT'?0:alignOf(c.btc,r.dir), F=v=>fmt(v,r.d);
   if(r.st==='medio') return ['wt','⏳ ESPERA',`está en medio del rango · LONG cerca de ${F(r.R.bot)} o SHORT cerca de ${F(r.R.top)}`];
   if(r.st==='c_mid') return ['wt','⏳ ESPERA',`en medio del canal · ${r.P.type==='canal_down'?`SHORT cerca de ${F(r.R.top)}`:`LONG cerca de ${F(r.R.bot)}`}`];
@@ -5178,7 +5185,7 @@ function rgGrp(r){ return r.v[0]==='go'? ((r.st==='up'||r.st==='down'||r.kind===
 function rgKind(r){ return r.kind||'rango'; }
 function rgList(){ return RG.res.filter(r=>RG.f==='all'||rgKind(r)===RG.f)
   .sort((a,b)=>(rgGrp(a)-rgGrp(b))||(RG_ORD[a.v[0]]-RG_ORD[b.v[0]])||(b.score-a.score)); }
-const RG_GH=[['🚀 Rupturas ✅','test: rango +0.51 R · triángulo ↓ +0.33 R'],['▭▱ Bordes ✅','test: canal ↓ +0.27 R · rango +0.21 R'],['⚠️ LONG sin prueba','riesgo mínimo'],['⏳ Esperar · ⛔ No','']];
+const RG_GH=[['◁🚀 Triángulo y ruptura ✅','test 6 meses: triángulo +0.12 R'],['▭ Rango corto ✅','test 6 meses: rango < 48 velas +0.09 R'],['⚠️ Revisar',''],['⏳ Informativo · Esperar · ⛔ No','']];
 function rgRender(){
   const cnt=f=>RG.res.filter(r=>f==='all'||rgKind(r)===f).length;
   [...$('rgCats').children].forEach(b=>{ b.textContent=({all:'Todos',rango:'▭ Rango',canal:'▱ Canal',tri:'◁ Triáng.'})[b.dataset.f]+' '+cnt(b.dataset.f); b.classList.toggle('on',b.dataset.f===RG.f); });
