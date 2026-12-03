@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test SMC / ICT</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0e14;color:#e5e7eb;margin:0;padding:12px;font-size:14px}
+h2{margin:0 0 4px;font-size:19px}.mu{color:#8a9bb0;font-size:12px}
+button{background:#14b8a6;color:#fff;border:0;border-radius:10px;font-weight:800;font-size:15px;padding:11px 16px;width:100%;margin:10px 0}
+select{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:7px;font-size:13px;width:100%;margin-top:8px}
+.bar{height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:#14b8a6}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}th,td{padding:5px 3px;border-bottom:1px solid #1e293b;text-align:right}th:first-child,td:first-child{text-align:left;white-space:pre-wrap}th{color:#8a9bb0;font-weight:600;font-size:11px}
+.box{background:#111827;border:1px solid #243049;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.g{color:#86efac}.r{color:#fca5a5}.y{color:#fcd34d}
+h3{font-size:14.5px;margin:12px 0 2px}tr.base td{background:#172033}</style></head><body>
+<h2>▭ Verificación · Rangos ✅ con gestión Pro</h2>
+<div class="mu">Comprueba con más historia la mejor señal del test Señal Pro: <b>Rangos ✅</b> (triángulos SHORT y rangos cortos) con la <b>gestión Pro</b> (TP1 en 1R cierra 50 % y el stop pasa a la entrada, TP2 en 2R). La compara con la salida actual de Rangos (TP del rango, máximo 48 h) y con una mezcla. Por mitades, trimestres y tipo. Velas reales de 1 hora de Binance Futures.</div>
+<select id="dias"><option value="730">2 años (recomendado)</option><option value="365">1 año (más rápido)</option></select>
+<select id="npar"><option value="40">40 pares (recomendado, 30–50 min)</option><option value="30">30 pares</option><option value="20">20 pares (más rápido)</option></select>
+<button id="go">▶ Iniciar verificación</button>
+<div class="bar"><i id="pb"></i></div><div class="mu" id="st">Deja la pantalla encendida y el teléfono cargando. Ábrelo desde tu página de GitHub, no dentro de Claude.</div>
+<div id="out"></div>
+<script>
+
+const TF_LABEL = {'15m':'15M','30m':'30M','1h':'1H','2h':'2H','4h':'4H','6h':'6H','8h':'8H','12h':'12H','1d':'1D','3d':'3D','1w':'1W'};
+const alignOf=(tr,dir)=>!tr||tr==='flat'?0:((tr==='up')===(dir==='long')?1:-1);
+const CTX_ADJ={h4:[5,-10], h1:[3,-5], btc:[3,-7]};
+function atrSeries(K, p=14){
+  const out=new Array(K.length).fill(NaN); let sum=0;
+  for(let i=1;i<K.length;i++){
+    const tr=Math.max(K[i].h-K[i].l, Math.abs(K[i].h-K[i-1].c), Math.abs(K[i].l-K[i-1].c));
+    if(i<=p){ sum+=tr; if(i===p) out[i]=sum/p; }
+    else out[i]=(out[i-1]*(p-1)+tr)/p;
+  }
+  return out;
+}
+function ema(vals, p){
+  const k=2/(p+1); const out=[]; let e=vals[0];
+  for(let i=0;i<vals.length;i++){ e = i===0?vals[0]:vals[i]*k+e*(1-k); out.push(e); }
+  return out;
+}
+function pivots(K, k){
+  const highs=[], lows=[];
+  for(let i=k;i<K.length-k;i++){
+    let isH=true,isL=true;
+    for(let j=i-k;j<=i+k;j++){
+      if(j===i) continue;
+      if(K[j].h>K[i].h) isH=false;
+      if(K[j].l<K[i].l) isL=false;
+      if(!isH&&!isL) break;
+    }
+    if(isH) highs.push(i);
+    if(isL) lows.push(i);
+  }
+  return {highs, lows};
+}
+function findTrendline(K, lows, atrPct){
+  const last=K.length-1, close=K[last].c;
+  const tol=Math.max(0.004, 0.35*atrPct);           // tolerancia en log
+  const minSpan=Math.max(15, Math.floor(K.length*0.08));
+  const cands=[];
+  for(let x=0;x<lows.length;x++){
+    for(let y=x+1;y<lows.length;y++){
+      const a=lows[x], b=lows[y];
+      if(b-a<minSpan) continue;
+      const la=Math.log(K[a].l), lb=Math.log(K[b].l);
+      if(lb<=la) continue;
+      const slope=(lb-la)/(b-a);
+      let viol=0;
+      for(let i=a;i<=last;i++){
+        const lv=la+slope*(i-a);
+        if(Math.log(K[i].c) < lv-tol){ if(++viol>2) break; }
+      }
+      if(viol>2) continue;
+      let touches=0;
+      for(const p of lows){ if(p<a) continue; if(Math.abs(Math.log(K[p].l)-(la+slope*(p-a)))<tol*1.5) touches++; }
+      const lineNow=Math.exp(la+slope*(last-a));
+      const span=last-a;
+      cands.push({a,b,la,slope,touches,span,lineNow, quality:touches*2+span/100});
+    }
+  }
+  if(!cands.length) return null;
+  const atr=atrPct*close;
+  cands.forEach(c=>{ c.dATR=(close-c.lineNow)/atr; c.near = c.dATR>=-0.5 && c.dATR<=3; });
+  const near=cands.filter(c=>c.near).sort((p,q)=>q.quality-p.quality);
+  const best = near[0] || cands.sort((p,q)=>q.quality-p.quality)[0];
+  best.valueAt = i=>Math.exp(best.la+best.slope*(i-best.a));
+  return best;
+}
+function findLevels(K, piv, atrPct){
+  const pts=[];
+  piv.highs.forEach(i=>pts.push({p:K[i].h,i}));
+  piv.lows.forEach(i=>pts.push({p:K[i].l,i}));
+  pts.sort((a,b)=>a.p-b.p);
+  const tol=Math.max(0.006, 0.6*atrPct);
+  const cl=[];
+  for(const pt of pts){
+    const c=cl[cl.length-1];
+    if(c && Math.abs(pt.p/c.price-1)<=tol){ c.sum+=pt.p; c.n++; c.price=c.sum/c.n; c.last=Math.max(c.last,pt.i); }
+    else cl.push({sum:pt.p,n:1,price:pt.p,last:pt.i});
+  }
+  return cl.filter(c=>c.n>=2).map(c=>({price:c.price, touches:c.n, last:c.last}));
+}
+function findBullFVG(K, atr, lookback=150){
+  const last=K.length-1, close=K[last].c;
+  const found=[];
+  for(let i=Math.max(2,last-lookback); i<=last; i++){
+    const bottom=K[i-2].h, top=K[i].l;
+    if(top<=bottom || (top-bottom)<0.15*atr) continue;
+    let invalid=false, minLow=Infinity;
+    for(let j=i+1;j<=last;j++){ if(K[j].c<bottom){invalid=true;break;} minLow=Math.min(minLow,K[j].l); }
+    if(invalid) continue;
+    const near = close>=bottom-0.3*atr && close<=top+1.5*atr;
+    const inside = close>=bottom && close<=top;
+    const filled = minLow===Infinity?0:Math.max(0,Math.min(1,(top-minLow)/(top-bottom)));
+    found.push({i,bottom,top,near,inside,filled,dist:Math.abs(close-(top+bottom)/2)});
+  }
+  const near=found.filter(f=>f.near).sort((a,b)=>a.dist-b.dist || b.i-a.i);
+  return near[0] || null;
+}
+function decimalsFor(p){ return Math.min(10, Math.max(2, 3-Math.floor(Math.log10(p)))); }
+function fmt(p,d){ return (+p).toFixed(d); }
+function analyzeDir(symbol, K, cfg, vol, dir){
+  if(dir==='long'){ const r=analyze(symbol,K,{...cfg,dir:'long'},vol); if(r){ r.dir='long'; } return r; }
+  const Ki=K.map(k=>({t:k.t, o:1/k.o, h:1/k.l, l:1/k.h, c:1/k.c, v:k.v}));
+  const ri=analyze(symbol,Ki,{...cfg,dir:'short'},vol);
+  if(!ri) return null;
+  const inv=x=>1/x;
+  const r={...ri};
+  r.dir='short'; r.K=K; r.close=K[ri.last].c;
+  r.atr=ri.atrPct*r.close; r.d=decimalsFor(r.close);
+  r.entryLow=inv(ri.entryHigh); r.entryHigh=inv(ri.entryLow);
+  r.entryMid=(r.entryLow+r.entryHigh)/2; r.stop=inv(ri.stop);
+  r.risk=r.stop-r.entryMid; r.stopPct=r.risk/r.entryMid*100;
+  r.targets=ri.targets.map(t=>{ const p=inv(t.p); return {p, ext:t.ext, pct:(1-p/r.entryMid)*100, rr:(r.entryMid-p)/r.risk}; });
+  r.maxLev=Math.max(1,Math.min(10,Math.floor(50/r.stopPct))); r.minLev=Math.max(1,Math.round(r.maxLev*0.4));
+  r.levTxt=r.minLev===r.maxLev?`${r.maxLev}x`:`${r.minLev}-${r.maxLev}x`;
+  if(ri.tl){ const tl=ri.tl; r.tl={...tl, lineNow:inv(tl.lineNow), valueAt:i=>1/tl.valueAt(i)}; }
+  if(ri.fvg){ r.fvg={...ri.fvg, top:inv(ri.fvg.bottom), bottom:inv(ri.fvg.top)}; }
+  r.levels=ri.levels.map(l=>({...l, price:inv(l.price)}));
+  if(ri.support){ r.support={...ri.support, price:inv(ri.support.price)}; r.support=r.levels.find(l=>Math.abs(l.price-r.support.price)<1e-12)||r.support; }
+  r.drop=ri.drop/(1-ri.drop); // subida desde el mínimo, en precios reales
+  r.warns=ri.warns.map(w=>w.startsWith('Al stop:')?`Al stop: −${r.stopPct.toFixed(1)} % del precio = −${(r.stopPct*r.minLev).toFixed(0)} % del margen a ${r.minLev}x y −${(r.stopPct*r.maxLev).toFixed(0)} % a ${r.maxLev}x.`
+    : w.startsWith('T1 tiene R:R')?`T1 tiene R:R ${r.targets[0].rr.toFixed(2)} (<1): se alcanza fácil, pero no compensa el riesgo por sí solo.` : w);
+  if(r.targets[0].rr>=1) r.warns=r.warns.filter(w=>!w.startsWith('T1 tiene R:R'));
+  delete r._liq;
+  return r;
+}
+function dirsOf(cfg){ return cfg.dir==='both'?['long','short']:[cfg.dir||'long']; }
+function analyze(symbol, K, cfg, vol){
+  if(K.length<120) return null;
+  const last=K.length-1, close=K[last].c;
+  const atrS=atrSeries(K); const atr=atrS[last]; if(!atr||!isFinite(atr)) return null;
+  const atrPct=atr/close;
+  const closes=K.map(k=>k.c);
+  const e20=ema(closes,20), e50=ema(closes,50), e200=ema(closes,200);
+  const piv=pivots(K,cfg.pivot);
+
+  const tl=findTrendline(K, piv.lows, atrPct);
+  const levels=findLevels(K, piv, atrPct);
+  const fvg=findBullFVG(K, atr);
+
+  // soporte horizontal cerca de la entrada
+  const supCands=levels.filter(l=>l.price<=close+0.5*atr && l.price>=close-3*atr);
+  const support=supCands.sort((a,b)=>(b.touches-a.touches)||(b.price-a.price))[0]||null;
+
+  // retroceso (comprar la caída, como la señal original)
+  const look=Math.min(30,last);
+  let hh=-Infinity; for(let i=last-look;i<=last;i++) hh=Math.max(hh,K[i].h);
+  const drop=(hh-close)/hh;
+  const pullback = close<e20[last] && drop>=2*atrPct;
+
+  const hasTL = !!(tl && tl.near), hasFVG=!!fvg, hasLvl=!!support;
+  const cores = (+hasTL)+(+hasFVG)+(+hasLvl);
+
+  // puntaje
+  let score=0;
+  if(hasFVG) score+=30+(fvg.inside?5:0);
+  if(hasTL)  score+=25+Math.min(8,(tl.touches-2)*2)+Math.min(4,tl.span/150);
+  if(hasLvl) score+=17+Math.min(6,(support.touches-2)*1.5);
+  if(pullback) score+=8;
+  // confluencia: las herramientas coinciden en el mismo precio
+  const anchors=[]; if(hasFVG) anchors.push((fvg.top+fvg.bottom)/2); if(hasTL) anchors.push(tl.lineNow); if(hasLvl) anchors.push(support.price);
+  let confluent=false;
+  if(anchors.length>=2){ const spread=Math.max(...anchors)-Math.min(...anchors); if(spread<=1.5*atr){ confluent=true; score+=10; } }
+  score=Math.round(Math.min(100,score));
+
+  if(cores<cfg.minCores || score<cfg.minScore) { if(!cfg.force) return null; }
+
+  // ===== Construcción de la señal =====
+  let entryHigh = hasFVG ? Math.min(close, fvg.top+0.1*atr) : close;
+  const w = Math.min(0.02, Math.max(0.003, 0.4*atrPct));
+  let entryLow = entryHigh*(1-w);
+  if(hasFVG) entryLow=Math.max(entryLow, Math.min(fvg.bottom, entryHigh*(1-0.003)));
+  if(entryLow>=entryHigh) entryLow=entryHigh*(1-0.003);
+  const entryMid=(entryHigh+entryLow)/2;
+
+  const baseList=[entryLow]; if(hasFVG) baseList.push(fvg.bottom); if(hasTL) baseList.push(tl.lineNow); if(hasLvl && support.price<entryLow) baseList.push(support.price);
+  let stop=Math.min(...baseList)-0.8*atr;
+  stop=Math.min(stop, entryLow*(1-0.02));
+  if(stop<=0) return null;
+  const risk=entryMid-stop, stopPct=risk/entryMid*100;
+
+  // objetivos: resistencias por encima (pivotes altos + niveles)
+  const pool=[];
+  piv.highs.forEach(i=>pool.push(K[i].h));
+  levels.forEach(l=>pool.push(l.price));
+  pool.push(hh);
+  const minFirst=entryMid+0.45*risk;
+  const gap=Math.max(0.025, 0.8*atrPct);
+  const sorted=[...new Set(pool)].filter(p=>p>=minFirst).sort((a,b)=>a-b);
+  const targets=[];
+  for(const p of sorted){ if(!targets.length || p/targets[targets.length-1].p-1>=gap) targets.push({p,ext:false}); if(targets.length===8) break; }
+  if(!targets.length) targets.push({p:Math.max(minFirst,entryMid+risk),ext:true});
+  while(targets.length<8){
+    // rellena primero el hueco más grande entre resistencias reales; si no hay, extiende hacia arriba
+    let bi=-1, bg=0;
+    for(let k=1;k<targets.length;k++){ const g2=targets[k].p/targets[k-1].p-1; if(g2>bg){bg=g2;bi=k;} }
+    if(bi>0 && bg>=2*gap){ targets.splice(bi,0,{p:Math.sqrt(targets[bi-1].p*targets[bi].p),ext:true}); }
+    else { const lt=targets[targets.length-1].p; targets.push({p:Math.max(lt*(1+gap), lt+risk*0.75),ext:true}); }
+  }
+
+  const maxLev=Math.max(1,Math.min(10,Math.floor(50/stopPct)));
+  const minLev=Math.max(1,Math.round(maxLev*0.4));
+  const levTxt = minLev===maxLev?`${maxLev}x`:`${minLev}-${maxLev}x`;
+  const d=decimalsFor(close);
+
+  const rr=targets.map(t=>({p:t.p, ext:t.ext, pct:(t.p/entryMid-1)*100, rr:(t.p-entryMid)/risk}));
+
+  // justificación (mismo estilo que la señal original)
+  const tf=TF_LABEL[cfg.tf];
+  const parts=[];
+  if(hasFVG) parts.push(cfg.dir==='short' ? `${tf} bearish FVG` : `${tf} FVG`);
+  const conf=[];
+  if(hasTL) conf.push(cfg.dir==='short' ? `${tl.span>=K.length*0.4?'long-term ':''}descending trendline resistance` : `${tl.span>=K.length*0.4?'long-term ':''}ascending trendline support`);
+  if(hasLvl) conf.push('horizontal levels');
+  let just = parts.length
+    ? `${parts[0]} ${conf.length?'confluent with '+conf.join(' and '):''} at entry.`
+    : `${conf.join(' and ')} at entry (${tf}).`;
+  just = just.charAt(0).toUpperCase()+just.slice(1).replace(/\s+/g,' ');
+
+  // advertencias, igual que en el análisis crítico
+  const warns=[];
+  if(rr[0].rr<1) warns.push(`T1 tiene R:R ${rr[0].rr.toFixed(2)} (<1): se alcanza fácil, pero no compensa el riesgo por sí solo.`);
+  if(close<e20[last] && e20[last]<e50[last]) warns.push(cfg.dir==='short' ? 'Venta contra la tendencia de corto plazo (EMA20 > EMA50): riesgo de vender en plena subida.' : 'Compra contra la tendencia de corto plazo (EMA20 < EMA50): riesgo de "atrapar un cuchillo que cae".');
+  if(close<e200[last]) warns.push(cfg.dir==='short' ? 'El precio está encima de la EMA200: el contexto de largo plazo no es bajista.' : 'El precio está debajo de la EMA200: el contexto de largo plazo no es alcista.');
+  warns.push(`Al stop: −${stopPct.toFixed(1)} % del precio = −${(stopPct*minLev).toFixed(0)} % del margen a ${minLev}x y −${(stopPct*maxLev).toFixed(0)} % a ${maxLev}x.`);
+  if(stopPct>12) warns.push('Stop muy amplio (>12 %): reduce el apalancamiento o el tamaño de la posición.');
+  const extN=rr.filter(t=>t.ext).length;
+  if(extN) warns.push(`${extN} objetivo(s) proyectado(s) sin ${cfg.dir==='short'?'soporte':'resistencia'} histórica (marcados "ext").`);
+  if(hasFVG && fvg.filled>0.7) warns.push(`El FVG ya está mitigado en ${(fvg.filled*100).toFixed(0)} %, así que es más débil.`);
+  if(!confluent && cores>=2) warns.push('Las herramientas no coinciden en el mismo precio (separación > 1.5 ATR).');
+
+  return {
+    symbol, vol, close, atr, atrPct, d, K, last, tl, fvg, support, levels, pullback, drop, confluent,
+    hasTL, hasFVG, hasLvl, cores, score, entryLow, entryHigh, entryMid, stop, stopPct, risk,
+    targets:rr, levTxt, minLev, maxLev, just, warns, tf:cfg.tf, market:cfg.market, candleT:K[last].t
+  };
+}
+function trendOf(K){
+  if(!K || K.length<60) return null;
+  const c=K.map(k=>k.c), n=c.length-1, e50=ema(c,50), e200=ema(c,Math.min(200,n));
+  const pts=(c[n]>e200[n])+(e50[n]>e200[n])+(e50[n]>e50[n-10]);
+  return pts>=2 && c[n]>e200[n] ? 'up' : pts<=1 && c[n]<e200[n] ? 'down' : 'flat';
+}
+
+
+function atrSeries(K, p=14){
+  const out=new Array(K.length).fill(NaN); let sum=0;
+  for(let i=1;i<K.length;i++){
+    const tr=Math.max(K[i].h-K[i].l, Math.abs(K[i].h-K[i-1].c), Math.abs(K[i].l-K[i-1].c));
+    if(i<=p){ sum+=tr; if(i===p) out[i]=sum/p; }
+    else out[i]=(out[i-1]*(p-1)+tr)/p;
+  }
+  return out;
+}
+function ema(vals, p){
+  const k=2/(p+1); const out=[]; let e=vals[0];
+  for(let i=0;i<vals.length;i++){ e = i===0?vals[0]:vals[i]*k+e*(1-k); out.push(e); }
+  return out;
+}
+function trendOf(K){
+  if(!K || K.length<60) return null;
+  const c=K.map(k=>k.c), n=c.length-1, e50=ema(c,50), e200=ema(c,Math.min(200,n));
+  const pts=(c[n]>e200[n])+(e50[n]>e200[n])+(e50[n]>e50[n-10]);
+  return pts>=2 && c[n]>e200[n] ? 'up' : pts<=1 && c[n]<e200[n] ? 'down' : 'flat';
+}
+function decimalsFor(p){ return Math.min(10, Math.max(2, 3-Math.floor(Math.log10(p)))); }
+function fmt(p,d){ return (+p).toFixed(d); }
+function rgQ(a,q){ const s=a.slice().sort((x,y)=>x-y); const i=(s.length-1)*q, lo=Math.floor(i), hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo); }
+function rgTouches(W,lvl,tol,up){ let n=0,last=-99,idx=[];
+  for(let i=0;i<W.length;i++){ const hit=up? W[i].h>=lvl-tol : W[i].l<=lvl+tol;
+    if(hit){ if(i-last>=4){ n++; idx.push(i); } last=i; } }
+  return {n,idx}; }
+function rgDetect(sym,K,vol){
+  const n=K.length-1; if(n<90) return null;
+  const A=atrSeries(K,14), atr=A[n-1]||A[n-2]; if(!atr) return null;
+  const e=n-3; let R=null;
+  for(let N=72;N>=24;N-=6){
+    const s=e-N+1; if(s<20) continue;
+    const W=K.slice(s,e+1), top=rgQ(W.map(k=>k.h),0.92), bot=rgQ(W.map(k=>k.l),0.08), w=top-bot, mid=(top+bot)/2, wPct=w/mid*100;
+    if(wPct<2.5||wPct>15||w<3*atr) continue;
+    const ins=W.filter(k=>k.c>=bot-0.1*w&&k.c<=top+0.1*w).length/W.length; if(ins<0.9) continue;
+    const xs=W.map((_,i)=>i), mx=(N-1)/2, my=W.reduce((a,k)=>a+k.c,0)/N;
+    let num=0,den=0; W.forEach((k,i)=>{ num+=(i-mx)*(k.c-my); den+=(i-mx)*(i-mx); });
+    if(Math.abs(num/den*N)/w>0.5) continue;
+    const tol=0.12*w, tT=rgTouches(W,top,tol,true), tB=rgTouches(W,bot,tol,false);
+    if(tT.n<2||tB.n<2) continue;
+    R={N,s,e,top,bot,mid,w,wPct,tT,tB}; break;
+  }
+  if(!R) return null;
+  const {top,bot,mid,w}=R, c=K[n].c, lc=K[n-1];
+  if(c>top+1.2*w||c<bot-1.2*w) return null;
+  const avgV=K.slice(R.s,R.e+1).reduce((a,k)=>a+k.v,0)/R.N;
+  let brk=null, bi=-1;
+  for(let i=n-2;i<=n-1;i++){ if(K[i].c>top+0.1*w&&c>top){ brk='up'; bi=i; } if(K[i].c<bot-0.1*w&&c<bot){ brk='down'; bi=i; } }
+  const pos=(c-bot)/w;
+  const st= brk==='up'?'up' : brk==='down'?'down' : pos<=0.3?'piso' : pos>=0.7?'techo' : 'medio';
+  const dir= st==='piso'||st==='up'?'long' : st==='techo'||st==='down'?'short' : null;
+  const body=Math.abs(lc.c-lc.o)||1e-12, lw=Math.min(lc.o,lc.c)-lc.l, uw=lc.h-Math.max(lc.o,lc.c), tol=0.15*w;
+  const rejL = lc.l<=bot+tol && ((lw>=1.5*body && lc.c>=(lc.h+lc.l)/2) || (lc.c>lc.o && lc.c>K[n-2].o && K[n-2].c<K[n-2].o));
+  const rejS = lc.h>=top-tol && ((uw>=1.5*body && lc.c<=(lc.h+lc.l)/2) || (lc.c<lc.o && lc.c<K[n-2].o && K[n-2].c>K[n-2].o));
+  const rej = st==='piso'?rejL : st==='techo'?rejS : false;
+  const vRef = brk? K[bi].v : lc.v, volOk = brk? vRef>=1.3*avgV : vRef>=avgV;
+  let entryLow, entryHigh, stop, tp1, tp2;
+  if(st==='piso'){ entryLow=bot; entryHigh=bot+0.25*w; stop=bot-Math.max(1.5*atr,0.08*w); tp1=mid; tp2=top-0.05*w; }
+  else if(st==='techo'){ entryLow=top-0.25*w; entryHigh=top; stop=top+Math.max(1.5*atr,0.08*w); tp1=mid; tp2=bot+0.05*w; }
+  else if(st==='up'){ entryLow=top; entryHigh=top+0.3*atr; stop=top-Math.max(1.5*atr,0.15*w); tp1=top+0.5*w; tp2=top+w; }
+  else if(st==='down'){ entryLow=bot-0.3*atr; entryHigh=bot; stop=bot+Math.max(1.5*atr,0.15*w); tp1=bot-0.5*w; tp2=bot-w; }
+  const r={symbol:sym, base:sym.replace(/USDT$/,''), K, n, atr, vol, R, c, pos, st, dir, brk, rej, volOk, avgV, d:decimalsFor(c), entryLow, entryHigh, stop, tp1, tp2};
+  if(dir){ const sh=dir==='short', en=st==='up'||st==='down' ? (sh?Math.max(c,entryLow):Math.min(c,entryHigh)) : c;
+    if(Math.abs(en-r.stop)<1.5*atr){ r.stop= sh? en+1.5*atr : en-1.5*atr; }   // stop mínimo: 1.5 ATR desde la entrada (test 2)
+    r.entry=en; r.risk=Math.abs(en-r.stop); r.stopPct=r.risk/en*100;
+    r.rr1=(sh?en-tp1:tp1-en)/r.risk; r.rr2=(sh?en-tp2:tp2-en)/r.risk;
+    r.pct1=(sh?1-tp1/en:tp1/en-1)*100; r.pct2=(sh?1-tp2/en:tp2/en-1)*100;
+    r.maxLev=Math.max(1,Math.min(10,Math.floor(50/r.stopPct))); r.minLev=Math.max(1,Math.round(r.maxLev*0.4));
+    r.levTxt=r.minLev===r.maxLev?`${r.maxLev}x`:`${r.minLev}-${r.maxLev}x`; }
+  return r;
+}
+function rgLs(P){ const n=P.length, mx=P.reduce((a,p)=>a+p[0],0)/n, my=P.reduce((a,p)=>a+p[1],0)/n; let nu=0,de=0; P.forEach(([x,y])=>{ nu+=(x-mx)*(y-my); de+=(x-mx)*(x-mx); }); const b=de?nu/de:0; return {a:my-b*mx,b}; }
+function rgPatDetect(K,atr){
+  const n=K.length-1, e=n-3;
+  for(let N=72;N>=30;N-=6){
+    const s=e-N+1; if(s<20) continue; const W=K.slice(s,e+1), k=3, PH=[], PL=[];
+    for(let i=k;i<W.length-k;i++){ let hi=true,lo=true; for(let j=i-k;j<=i+k;j++){ if(W[j].h>W[i].h) hi=false; if(W[j].l<W[i].l) lo=false; } if(hi) PH.push([i,W[i].h]); if(lo) PL.push([i,W[i].l]); }
+    if(PH.length<2||PL.length<2) continue;
+    const u=rgLs(PH), l=rgLs(PL), U=x=>u.a+u.b*x, L=x=>l.a+l.b*x;
+    const Ws=U(0)-L(0), We=U(N-1)-L(N-1); if(Ws<=0||We<=0) continue;
+    const wA=(Ws+We)/2, mid=(U(N-1)+L(N-1))/2, wPct=wA/mid*100; if(wPct<2||wPct>18||wA<2.5*atr) continue;
+    const ins=W.filter((q,i)=>q.c>=L(i)-0.1*wA&&q.c<=U(i)+0.1*wA).length/N; if(ins<0.88) continue;
+    const iU=PH.filter(([i,h])=>Math.abs(h-U(i))<=0.15*wA).map(p=>p[0]), iL=PL.filter(([i,v])=>Math.abs(v-L(i))<=0.15*wA).map(p=>p[0]); if(iU.length<2||iL.length<2) continue;
+    const ratio=We/Ws; if(ratio>1.4) continue;
+    const m=(u.b+l.b)/2, drift=Math.abs(m)*N/wA; let type;
+    if(ratio>=0.7){ if(drift<0.6) continue; type=m<0?'canal_down':'canal_up'; }
+    else { const su=u.b*N/wA, sl=l.b*N/wA; type=(su>0.3&&sl>0.3)?'cuna_asc':(su<-0.3&&sl<-0.3)?'cuna_desc':'tri'; }
+    return {s,N,U,L,Ws,We,wA,wPct,type,iU,iL};
+  }
+  return null;
+}
+function rgPatRes(sym,K,vol,atr){
+  const P=rgPatDetect(K,atr); if(!P||P.type.startsWith('cuna')) return null;   // las cuñas no pasaron el test 4
+  const n=K.length-1, c=K[n].c, x=n-P.s, Ux=P.U(x), Lx=P.L(x), wN=Ux-Lx; if(wN<=0) return null;
+  const canal=P.type!=='tri', down=P.type==='canal_down';
+  const R={s:P.s,e:P.s+P.N-1,N:P.N,top:Ux,bot:Lx,mid:(Ux+Lx)/2,w:wN,wPct:wN/((Ux+Lx)/2)*100,tT:{n:P.iU.length,idx:P.iU},tB:{n:P.iL.length,idx:P.iL}};
+  const r={symbol:sym, base:sym.replace(/USDT$/,''), K, n, atr, vol, R, P, c, pos:(c-Lx)/wN, d:decimalsFor(c), rej:false, volOk:false, brk:null,
+    kind:canal?'canal':'tri', ic:canal?'▱':'◁', lbl:canal?(down?'Canal bajista':'Canal alcista'):'Triángulo', st:null, dir:null};
+  const sL=(e,ref)=>Math.min(ref-1.5*atr,e-1.5*atr), sS=(e,ref)=>Math.max(ref+1.5*atr,e+1.5*atr);
+  let entry, stop, tp;
+  if(canal){
+    if(r.pos>=0.7&&r.pos<=1.05){ r.st='c_techo'; r.dir='short'; entry=c; stop=sS(c,Ux); tp=Lx; r.entryLow=Ux-0.15*wN; r.entryHigh=Ux; r.tpLbl='línea de abajo'; }
+    else if(r.pos<=0.3&&r.pos>=-0.05){ r.st='c_piso'; r.dir='long'; entry=c; stop=sL(c,Lx); tp=Ux; r.entryLow=Lx; r.entryHigh=Lx+0.15*wN; r.tpLbl='línea de arriba'; }
+    else if(r.pos>0.3&&r.pos<0.7) r.st='c_mid'; else return null;
+  } else {
+    let brk=null; for(let i=n-2;i<=n-1;i++){ const xi=i-P.s; if(K[i].c>P.U(xi)+0.1*P.wA&&c>Ux) brk='up'; if(K[i].c<P.L(xi)-0.1*P.wA&&c<Lx) brk='down'; }
+    const avgV=K.slice(P.s,P.s+P.N).reduce((a,k)=>a+k.v,0)/P.N;
+    if(brk==='up'){ r.st='tri_up'; r.dir='long'; entry=Math.min(c,Ux+0.3*atr); stop=sL(entry,Ux-0.15*P.wA); tp=Ux+P.Ws; r.entryLow=Ux; r.entryHigh=Ux+0.3*atr; }
+    else if(brk==='down'){ r.st='tri_down'; r.dir='short'; entry=Math.max(c,Lx-0.3*atr); stop=sS(entry,Lx+0.15*P.wA); tp=Lx-P.Ws; r.entryLow=Lx-0.3*atr; r.entryHigh=Lx; }
+    else if(r.pos>=-0.05&&r.pos<=1.05) r.st='tri_in'; else return null;
+    if(brk){ r.brk=brk; r.volOk=K[n-1].v>=1.3*avgV; r.tpLbl='altura del triángulo'; }
+  }
+  if(r.dir){ const sh=r.dir==='short';
+    r.entry=entry; r.stop=stop; r.tp1=tp; r.tp2=tp; r.risk=Math.abs(entry-stop); r.stopPct=r.risk/entry*100;
+    r.rr2=(sh?entry-tp:tp-entry)/r.risk; r.rr1=r.rr2; r.pct2=(sh?1-tp/entry:tp/entry-1)*100; r.pct1=r.pct2;
+    r.maxLev=Math.max(1,Math.min(10,Math.floor(50/r.stopPct))); r.minLev=Math.max(1,Math.round(r.maxLev*0.4)); r.levTxt=r.minLev===r.maxLev?`${r.maxLev}x`:`${r.minLev}-${r.maxLev}x`; }
+  return r;
+}
+function rgScore(r){
+  let s=50; const R=r.R;
+  s+=5*(Math.min(R.tT.n,4)-2)+5*(Math.min(R.tB.n,4)-2); if(R.N>=48) s+=5;
+  if(r.dir){ if(r.rr2>=2) s+=5; if(r.rr2>=3) s+=5; if(r.rr1<1) s-=15;
+    const c=r.ctx||{}, a4=alignOf(c.h4,r.dir), ab=alignOf(c.btc,r.dir); s+= a4>0?5:a4<0?-10:0; if(r.symbol!=='BTCUSDT') s+= ab>0?3:ab<0?-7:0; }
+  else s-=15;
+  r.score=Math.max(0,Math.min(100,Math.round(s)));
+}
+function rgVerd(r){ // reglas del test 2: solo a favor de 4H (BTC no en contra) · objetivo TP · stop 1.5 ATR
+  const c=r.ctx||{}, a4=alignOf(c.h4,r.dir), ab=r.symbol==='BTCUSDT'?0:alignOf(c.btc,r.dir), F=v=>fmt(v,r.d);
+  if(r.st==='medio') return ['wt','⏳ ESPERA',`está en medio del rango · LONG cerca de ${F(r.R.bot)} o SHORT cerca de ${F(r.R.top)}`];
+  if(r.st==='c_mid') return ['wt','⏳ ESPERA',`en medio del canal · ${r.P.type==='canal_down'?`SHORT cerca de ${F(r.R.top)}`:`LONG cerca de ${F(r.R.bot)}`}`];
+  if(r.st==='tri_in') return ['wt','⏳ ESPERA',`esperar ruptura del triángulo · arriba de ${F(r.R.top)} o abajo de ${F(r.R.bot)}`];
+  if(a4<0||ab<0) return ['no','⛔ NO',`va contra ${a4<0&&ab<0?'4H y BTC':a4<0?'4H':'BTC'} · en el test estas entradas perdieron`];
+  if(a4===0) return ['wt','⏳ ESPERA','4H lateral · esperar a que 4H marque dirección'];
+  if(r.rr1<1) return ['no','⛔ NO','poco recorrido frente al stop'];
+  if(r.kind==='canal'||r.kind==='tri'){
+    if(r.dir==='long') return ['mid','⚠️ LONG SIN PRUEBA','riesgo mínimo · en el test casi no hubo LONG de este patrón'];
+    return ['go','✅ TÓMALA', r.kind==='canal'?'a favor del canal y de 4H · salir en TP (línea de abajo)':`entrar en el retesteo de ${F(r.R.bot)} · TP = altura del triángulo`]; }
+  if(r.st==='up'||r.st==='down') return ['go','✅ TÓMALA',`entrar en el retesteo de ${F(r.st==='up'?r.R.top:r.R.bot)} · salir en TP (ancho del rango)`];
+  return ['go','✅ TÓMALA',`a favor de 4H · salir en TP (${r.st==='piso'?'techo':'piso'} del rango)`];
+}
+
+const API='https://fapi.binance.com/fapi/v1/';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function J(u){ for(let a=0;a<5;a++){ try{ const r=await fetch(u); if(r.ok) return await r.json(); if(r.status===429||r.status===418) await sleep(5000); }catch(e){} await sleep(800*(a+1)); } throw new Error('sin respuesta: '+u.split('?')[0]); }
+const MS={'1h':36e5,'4h':144e5,'1d':864e5};
+async function histFrom(sym,tf,start,base){ let out=[], end=null; const LIM=base?1000:1500;
+  for(let g=0;g<60;g++){ const q=`klines?symbol=${sym}&interval=${tf}&limit=${LIM}`+(end?`&endTime=${end}`:'');
+    const k=(await J((base||API)+q)).map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})); if(!k.length) break;
+    out=k.concat(out); end=k[0].t-1; if(k.length<LIM||k[0].t<=start) break; await sleep(150); }
+  const now=Date.now(); return out.filter(k=>k.t>=start&&k.t+MS[tf]<=now); }
+function ctxAt(C,tf){ const d=MS[tf], cache=new Map();
+  return T=>{ let lo=0,hi=C.length-1,j=-1; while(lo<=hi){ const m=(lo+hi)>>1; if(C[m].t+d<=T){ j=m; lo=m+1; } else hi=m-1; }
+    if(j<59) return null; if(cache.has(j)) return cache.get(j); const v=trendOf(C.slice(Math.max(0,j-249),j+1)); cache.set(j,v); return v; }; }
+let REG=null;
+async function loadRegime(start){ let D=[]; try{ D=await histFrom('BTCUSDT','1d',start-400*864e5,'https://api.binance.com/api/v3/'); }catch(e){}
+  if(!D.length||D[0].t>start-300*864e5) D=await histFrom('BTCUSDT','1d',start-400*864e5);
+  const sma=[]; let s=0; D.forEach((k,i)=>{ s+=k.c; if(i>=200) s-=D[i-200].c; sma.push(i>=199?s/200:null); }); REG={D,sma}; }
+function regAt(T){ const D=REG.D, S=REG.sma; let lo=0,hi=D.length-1,j=-1; while(lo<=hi){ const m=(lo+hi)>>1; if(D[m].t+864e5<=T){ j=m; lo=m+1; } else hi=m-1; }
+  if(j<219||S[j]==null||S[j-20]==null) return null; const up=D[j].c>S[j], sl=S[j]-S[j-20]; return up&&sl>0?'alc':!up&&sl<0?'baj':'tra'; }
+const emaA=(c,p)=>{ const k=2/(p+1), o=new Array(c.length); let e=c[0]; for(let i=0;i<c.length;i++){ e=i?c[i]*k+e*(1-k):c[i]; o[i]=i>=p-1?e:null; } return o; };
+function rsiA(c,p){ const o=new Array(c.length).fill(null); let g=0,l=0; for(let i=1;i<c.length;i++){ const d=c[i]-c[i-1], up=Math.max(d,0), dn=Math.max(-d,0);
+  if(i<=p){ g+=up/p; l+=dn/p; if(i===p) o[i]=l===0?100:100-100/(1+g/l); } else { g=(g*(p-1)+up)/p; l=(l*(p-1)+dn)/p; o[i]=l===0?100:100-100/(1+g/l); } } return o; }
+// gestión Pro: espera de entrada límite (wait velas), TP1 1R cierra 50 % y stop a entrada, TP2 2R el resto, máx 48 h
+function proSim(K,t,dir,e,stop,wait,tpRest){
+  const sh=dir==='short', risk=Math.abs(e-stop); if(!(risk>0)||(sh?stop<=e:stop>=e)) return null; let i=t+1;
+  if(wait>0){ let f=false; for(;i<=Math.min(K.length-1,t+wait);i++){ const k=K[i]; if(k.l<=e&&k.h>=e){ f=true; break; } if(sh?(k.h>=stop||k.l<=e-risk):(k.l<=stop||k.h>=e+risk)) return null; } if(!f) return null; }
+  else e=K[t].c;
+  const r2=Math.abs(e-stop); if(!(r2>0)) return null; const t1=sh?e-r2:e+r2, t2=tpRest!=null&&(sh?tpRest<t1:tpRest>t1)?tpRest:(sh?e-2*r2:e+2*r2), end=Math.min(K.length-1,i+48); let st=stop, half=false, R=0, h1=false, h2=false, j=wait>0?i:t+1;
+  for(;j<=end;j++){ const k=K[j];
+    if(sh?k.h>=st:k.l<=st){ R+=half?0:-1; return {g:R,h1,h2,end:j,rp:r2/e*100}; }
+    if(!half&&(sh?k.l<=t1:k.h>=t1)){ half=true; h1=true; R+=0.5; st=e; }
+    if(half&&(sh?k.l<=t2:k.h>=t2)){ h2=true; R+=0.5*Math.abs(t2-e)/r2; return {g:R,h1,h2,end:j,rp:r2/e*100}; } }
+  const c=K[end].c, mv=(sh?e-c:c-e)/r2; R+=half?0.5*mv:mv; return {g:R,h1,h2,end,rp:r2/e*100};
+}
+
+// salida original de Rangos: TP único, stop, máx. 48 h (igual que el test 5)
+function origSim(K,t,dir,entry,stop,tp,wait){
+  const sh=dir==='short'; let i=t+1;
+  if(wait){ let f=false; for(;i<=Math.min(K.length-1,t+12);i++){ const k=K[i]; if(k.l<=entry&&k.h>=entry){ f=true; break; } if(sh?(k.c>stop||k.l<=tp):(k.c<stop||k.h>=tp)) return null; } if(!f) return null; i++; }
+  else entry=K[t].c;
+  const risk=Math.abs(entry-stop); if(!(risk>0)) return null; const mv=p=>(sh?entry-p:p-entry)/risk, end=Math.min(K.length-1,i+48);
+  for(;i<=end;i++){ const k=K[i]; if(sh?k.h>=stop:k.l<=stop) return {g:-1,h1:false,h2:false,end:i,rp:risk/entry*100};
+    if(sh?k.l<=tp:k.h>=tp) return {g:mv(tp),h1:mv(tp)>=1,h2:mv(tp)>=2,end:i,rp:risk/entry*100}; }
+  const R=mv(K[end].c); return {g:R,h1:R>=1,h2:false,end,rp:risk/entry*100};
+}
+const G={}; const add=(k,x)=>{ if(x) (G[k]=G[k]||[]).push(x); };
+const FEES=[0.04,0.10];
+function st(k){ const a=G[k]; if(!a||!a.length) return null; const n=a.length, av=f=>a.reduce((s,x)=>s+f(x),0)/n;
+  return {n,p1:av(x=>x.h1?1:0),p2:av(x=>x.h2?1:0),rp:av(x=>x.rp),net:FEES.map(f=>av(x=>x.g-f/x.rp))}; }
+const fR=v=>(v>=0?'+':'')+v.toFixed(2), cR=v=>v>0.05?'g':v<-0.05?'r':'y';
+function row(name,k,cls){ const s=st(k); if(!s) return `<tr class="${cls||''}"><td>${name}</td><td>0</td>${'<td>—</td>'.repeat(4)}</tr>`;
+  return `<tr class="${cls||''}"><td>${name}</td><td>${s.n}</td><td><b>${Math.round(s.p1*100)}%</b></td><td>${s.rp.toFixed(1)}%</td>${s.net.map(v=>`<td class="${cR(v)}"><b>${fR(v)}</b></td>`).join('')}</tr>`; }
+const TH='<tr><th>Grupo</th><th>Ops</th><th>Llega 1R</th><th>Stop prom.</th><th>R neto límite 0.04%</th><th>R neto mercado 0.10%</th></tr>';
+const EX=[['O','Salida actual: TP del rango · 48 h'],['P','Pro: TP1 1R (50 %) + stop a entrada + TP2 2R'],['P2','Pro con TP2 en el TP del rango']];
+let INFO='', QL=[];
+function report(){
+  const T=(t,rows,note)=>`<h3>${t}</h3>${note?`<div class="mu">${note}</div>`:''}<div style="overflow-x:auto"><table>${TH}${rows.join('')}</table></div>`;
+  let h=`<div class="box">${INFO}</div>`;
+  h+=T('1 · Las tres salidas (todas las Rangos ✅)',EX.map(([k,n])=>row(n,k+':all',k==='P'?'base':'')),'Mismas entradas: triángulos SHORT y rangos cortos (< 48 velas, ancho ≤ 10 %) con veredicto ✅.');
+  h+=T('2 · Por mitades',EX.flatMap(([k,n])=>[row(n+' · 1ª mitad',k+':h1'),row('   · 2ª mitad',k+':h2')]));
+  h+=T('3 · Por trimestres (salida Pro)',QL.map((l,q)=>row(l,'P:q'+(q+1))),'Si gana en casi todos los trimestres, no depende de una racha.');
+  h+=T('4 · Por tipo (salida Pro)',[row('◁ Triángulo SHORT','P:tri'),row('▭ Rango corto · ruptura','P:brk'),row('▭ Rango corto · borde (piso / techo)','P:edge'),row('LONG','P:long'),row('SHORT','P:short')]);
+  const b=st('P:all'), qs=QL.map((l,q)=>st('P:q'+(q+1))).filter(x=>x&&x.n>=10), qp=qs.filter(x=>x.net[1]>0).length, a=st('P:h1'), c=st('P:h2'), o=st('O:all');
+  if(b){ const ok=b.net[1]>=0.10&&a&&c&&a.net[1]>0&&c.net[1]>0&&qp>=Math.ceil(qs.length*0.75);
+    h+=`<div class="box"><b>Resumen</b><br>Salida Pro: llega a 1R el <b>${Math.round(b.p1*100)} %</b> · <b>${fR(b.net[1])} R</b> por operación con comisión normal (${fR(b.net[0])} con límite) · ${b.n} ops<br>Mitades ${a?fR(a.net[1]):'—'} / ${c?fR(c.net[1]):'—'} · ${qp} de ${qs.length} trimestres positivos${o?`<br>Salida actual: ${fR(o.net[1])} R`:''}<br>${ok?'<b class="g">✅ Se confirma: conviene la salida Pro en Rangos</b>':b.net[1]>0?'<b class="y">≈ Positivo pero no estable</b>':'<b class="r">❌ No se confirma</b>'}<br><span class="mu">Se confirma si: +0.10 R o más con comisión de 0.10 %, las dos mitades positivas y al menos 3 de cada 4 trimestres positivos.</span></div>`; }
+  $('out').innerHTML=h;
+}
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('go').textContent='Probando…'; for(const k in G) delete G[k];
+  const days=+$('dias').value, npar=+$('npar').value, start=Date.now()-days*864e5, mid=start+days*864e5/2, qn=days>=700?8:4, qL=days*864e5/qn;
+  const mes=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'], dl=t=>{ const d=new Date(t); return mes[d.getMonth()]+' '+String(d.getFullYear()).slice(2); };
+  QL=Array.from({length:qn},(_,q)=>dl(start+q*qL)+' – '+dl(start+(q+1)*qL-864e5));
+  try{
+    $('st').textContent='Leyendo pares de Binance Futures…';
+    const [info,tick]=await Promise.all([J(API+'exchangeInfo'),J(API+'ticker/24hr')]);
+    const vol=new Map(tick.map(t=>[t.symbol,+t.quoteVolume])), STB=new Set(['USDC','FDUSD','TUSD','BUSD','USDP','DAI','EUR','USDE']);
+    const uni=info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.contractType==='PERPETUAL'&&!STB.has(s.baseAsset)&&!/TRAD/i.test(String(s.underlyingSubType||''))&&!/EQUIT|COMMOD/i.test(String(s.underlyingType||'')))
+      .map(s=>s.symbol).sort((a,b)=>(vol.get(b)||0)-(vol.get(a)||0)).slice(0,npar);
+    const W0=start-320*36e5, BT1=await histFrom('BTCUSDT','1h',W0), BT4=await histFrom('BTCUSDT','4h',start-300*144e5), b1=ctxAt(BT1,'1h'), b4=ctxAt(BT4,'4h');
+    const btcAt=T=>{ const x=b1(T), y=b4(T); return x&&x===y?x:'flat'; };
+    for(let ip=0;ip<uni.length;ip++){ const sym=uni[ip];
+      try{
+        const pg=f=>{ $('pb').style.width=((ip+f)/uni.length*100)+'%'; };
+        $('st').textContent=`${sym} (${ip+1}/${uni.length}): descargando…`; pg(0);
+        const K=sym==='BTCUSDT'?BT1:await histFrom(sym,'1h',W0), C4=sym==='BTCUSDT'?BT4:await histFrom(sym,'4h',start-300*144e5);
+        if(K.length<500) continue;
+        const s4=ctxAt(C4,'4h'), A=atrSeries(K,14), t0=Math.max(300,K.findIndex(k=>k.t>=start)); const busy={};
+        for(let t=t0;t<K.length-2;t+=2){
+          if((t-t0)%400===0){ $('st').textContent=`${sym} (${ip+1}/${uni.length}): ${Math.round((t-t0)/(K.length-t0)*100)} %`; pg((t-t0)/(K.length-t0)); await sleep(0); }
+          const T=K[t].t+36e5, atr=A[t-1]||A[t]; if(!atr) continue; const h4=s4(T), bt=sym==='BTCUSDT'?null:btcAt(T);
+          const W=K.slice(t-299,t+1), res=[]; const rr=rgDetect(sym,W,0); if(rr){ rr.kind='rango'; res.push(rr); } const p=rgPatRes(sym,W,0,atr); if(p) res.push(p);
+          for(const x of res){ x.ctx={h1:null,h4,btc:bt}; rgScore(x); x.v=rgVerd(x); if(!x.dir||x.v[0]!=='go') continue;
+            const isTri=x.kind==='tri'&&x.dir==='short', isR=x.kind==='rango'&&x.R.N<48&&x.R.wPct<=10; if(!isTri&&!isR) continue;
+            const key=x.kind+x.dir; if(t<=(busy[key]||-1)) continue; const brk=['up','down','tri_up','tri_down'].includes(x.st), sh=x.dir==='short', wt=brk&&(sh?x.c<x.entry:x.c>x.entry);
+            const oP=proSim(K,t,x.dir,x.entry,x.stop,wt?12:0); if(!oP){ busy[key]=t+12; continue; } busy[key]=oP.end;
+            const oO=origSim(K,t,x.dir,x.entry,x.stop,x.tp2,wt), oP2=proSim(K,t,x.dir,x.entry,x.stop,wt?12:0,x.tp2);
+            const hf=K[t].t<mid?'h1':'h2', q=Math.min(qn,1+Math.floor((K[t].t-start)/qL)), typ=isTri?'tri':brk?'brk':'edge';
+            for(const [k,o] of [['O',oO],['P',oP],['P2',oP2]]){ if(!o) continue; add(k+':all',o); add(k+':'+hf,o); }
+            add('P:q'+q,oP); add('P:'+typ,oP); add('P:'+x.dir,oP); }
+        }
+      }catch(e){ console.log(sym,e); }
+      INFO=`<b>1 hora · ${days} días</b> · ${ip+1}/${uni.length} pares`; report(); await sleep(30);
+    }
+    $('pb').style.width='100%'; $('st').textContent='✅ Verificación terminada. Toma captura de todos los resultados.'; report();
+  }catch(e){ $('st').textContent='❌ '+(e.message||e); }
+  $('go').disabled=false; $('go').textContent='▶ Repetir test';
+};
+
+</script></body></html>
