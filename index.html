@@ -599,10 +599,12 @@ body.fabs-open #rgFab{opacity:1;pointer-events:auto;transform:none}
 #rgPanel .rgtag{align-self:flex-start;background:#123b38;color:#99f6e4;font-size:10.5px;font-weight:700;padding:1px 8px;border-radius:6px}
 #rgPanel .rghd{display:flex;align-items:center;gap:6px}#rgPanel .rghd b.sy{font-size:16px}#rgPanel .rghd .q{color:#8a9bb0;font-size:12px}
 #rgPanel .rgstar{border:1px solid #f59e0b;background:transparent;color:#fcd34d;border-radius:9px;padding:4px 9px;font-weight:700;font-size:12px;margin-left:6px}#rgPanel .rgstar.on{border-color:#22c55e;color:#86efac}
-#rgPanel .rgtk{background:#0f1420;border:1px solid #134e4a;border-radius:12px;padding:9px 10px;margin:8px 0}#rgPanel .rgth{display:flex;align-items:center;gap:6px}#rgPanel .rgth b{flex:1;font-size:14.5px}#rgPanel .rgth button{padding:5px 9px;font-size:12px}
-#rgPanel .rgtrow{background:#111827;border:1px solid #243049;border-radius:11px;padding:8px 9px;margin:7px 0;font-size:12.5px;line-height:1.5}#rgPanel .rgtt{display:flex;align-items:center;gap:7px;margin-bottom:3px}#rgPanel .rgtgo{cursor:pointer;text-decoration:underline dotted}
-#rgPanel .rgts{margin-left:auto;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}#rgPanel .rgtdel{background:transparent;border:0;font-size:14px;padding:0 2px;cursor:pointer}
-#rgPanel .rgtbar{position:relative;height:9px;border-radius:5px;margin:8px 0 2px}#rgPanel .rgtbar i{position:absolute;top:-4px;width:4px;height:17px;background:#fde047;border-radius:2px;margin-left:-2px}#rgPanel .rgtl{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8}#rgPanel .rgtk .mu{color:#8a9bb0;font-size:11.5px}
+#rgPanel .rgtopen{width:100%;display:flex;align-items:center;gap:6px;background:#0f1420;border:1px solid #14b8a6;color:#e5e7eb;border-radius:11px;padding:9px 11px;font-size:13px;margin:8px 0;text-align:left}#rgPanel .rgtopen span{color:#94a3b8}#rgPanel .rgtopen i{margin-left:auto;font-style:normal;color:#5eead4;font-size:18px}
+#rgtModal{display:none;position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center}#rgtModal.open{display:flex}#rgtModal .rgtsheet{width:100%;max-width:560px;max-height:82vh;overflow-y:auto;background:#0b0e14;border-top:3px solid #14b8a6;border-radius:16px 16px 0 0;padding:6px 10px 40px}
+#rgtModal .pill{font-size:10.5px;font-weight:800;padding:1px 7px;border-radius:5px}#rgtModal .pst{color:#8a9bb0;font-size:12.5px;padding:6px 2px}#rgtModal .rgtk{background:#0f1420;border:1px solid #134e4a;border-radius:12px;padding:9px 10px;margin:8px 0}#rgtModal .rgth{display:flex;align-items:center;gap:6px}#rgtModal .rgth b{flex:1;font-size:14.5px}#rgtModal .rgth button{padding:5px 9px;font-size:12px}
+#rgtModal .rgtrow{background:#111827;border:1px solid #243049;border-radius:11px;padding:8px 9px;margin:7px 0;font-size:12.5px;line-height:1.5}#rgtModal .rgtt{display:flex;align-items:center;gap:7px;margin-bottom:3px}#rgtModal .rgtgo{cursor:pointer;text-decoration:underline dotted}
+#rgtModal .rgts{margin-left:auto;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:700;white-space:nowrap}#rgtModal .rgtdel{background:transparent;border:0;font-size:14px;padding:0 2px;cursor:pointer}
+#rgtModal .rgtbar{position:relative;height:9px;border-radius:5px;margin:8px 0 2px}#rgtModal .rgtbar i{position:absolute;top:-4px;width:4px;height:17px;background:#fde047;border-radius:2px;margin-left:-2px}#rgtModal .rgtl{display:flex;justify-content:space-between;font-size:11px;color:#94a3b8}#rgtModal .rgtk .mu{color:#8a9bb0;font-size:11.5px}
 #rgPanel .rghd .scb{margin-left:auto;background:#1e3a5f;color:#93c5fd;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:800}
 #rgPanel .rgch{display:flex;flex-wrap:wrap;gap:3px;border-top:1px solid #1e293b;padding-top:6px}#rgPanel .rgch span{font-size:9.5px;padding:2px 6px;border-radius:99px;font-weight:700;white-space:nowrap}
 #rgPanel .rgch .g{background:#052e16;color:#86efac;border:1px solid #166534}#rgPanel .rgch .n{color:#64748b;border:1px solid #243049}#rgPanel .rgch .r{background:#2a0b0b;color:#fca5a5;border:1px solid #7f1d1d}#rgPanel .rgch .y{background:#2a2306;color:#fcd34d;border:1px solid #a16207}#rgPanel .rgch .sep{border:0;color:#334155;padding:2px 0}
@@ -926,6 +928,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
   </div>
 </div>
 
+<div id="rgtModal" onclick="if(event.target===this) rgtClose()"><div class="rgtsheet" id="rgtBody"></div></div>
 <div id="menuShade"></div><button id="menuFab" title="Escáneres y herramientas"><span class="ic">☰</span><i id="menuCnt"></i></button>
 <button id="fgFab" title="Miedo y Codicia"><span class="in"><b>?</b><small>ÍNDICE</small></span></button>
 <div id="fgPanel"><div class="sheet"><div class="grab"></div><div class="ph"><h2>😨 Miedo y Codicia</h2><button class="x" id="fgX">✕</button></div>
@@ -5168,23 +5171,33 @@ const rgtKey=r=>`${r.symbol}|${r.dir}|${r.st}|${(+r.entryLow).toPrecision(6)}`;
 const rgtFind=r=>RGT.find(x=>x.key===rgtKey(r));
 function rgtStar(r,i){ if(!r.dir) return ''; const f=rgtFind(r);
   return f?`<button class="rgstar on" data-rgtk="${i}">★ Siguiendo ✓</button>`:`<button class="rgstar" data-rgtk="${i}">⭐ Seguir</button>`; }
-function rgtToggle(r){ const f=rgtFind(r);
-  if(f) RGT=RGT.filter(x=>x!==f);
-  else RGT.unshift({key:rgtKey(r),id:Date.now(),symbol:r.symbol,base:r.base,dir:r.dir,ic:r.ic||'▭',lbl:RG_SHORT[r.st]||'',d:r.d,entryLow:r.entryLow,entryHigh:r.entryHigh,stop:r.stop,tp:r.tp2,followAt:Date.now(),state:'wait'});
+async function rgtToggle(r){ const f=rgtFind(r);
+  if(f){ RGT=RGT.filter(x=>x!==f); rgtSave(); return; }
+  const now=Date.now(); let px=r.c;
+  try{ const k=await Promise.race([fetchSince('futures',r.symbol,'1m',now-3*6e4,1),new Promise(ok=>setTimeout(()=>ok([]),4000))]); if(k.length) px=k[k.length-1].c; }catch(e){}
+  RGT.unshift({key:rgtKey(r),id:now,symbol:r.symbol,base:r.base,dir:r.dir,ic:r.ic||'▭',lbl:RG_SHORT[r.st]||'',d:r.d,entryLow:r.entryLow,entryHigh:r.entryHigh,stop:r.stop,tp:r.tp2,followAt:now,fill:px,state:'act'});
   rgtSave(); }
 // recorre velas de 15 min desde que se marcó ⭐: entrada en la zona, luego stop / TP / 48 h
 function rgtEval(h,K){
+  { const seen=new Set(); K=K.filter(k=>!seen.has(k.t)&&seen.add(k.t)).sort((a,b)=>a.t-b.t); }   // sin velas repetidas, en orden
   const sh=h.dir==='short', lo=Math.min(h.entryLow,h.entryHigh), hi=Math.max(h.entryLow,h.entryHigh), WAIT=24*36e5, MAX=48*36e5; let i=0, fill=null, fillAt=null;
-  for(;i<K.length;i++){ const k=K[i]; if(k.t+9e5<=h.followAt) continue; if(k.t>h.followAt+WAIT) break; if(k.l<=hi&&k.h>=lo){ fill=Math.min(hi,Math.max(lo,k.o)); fillAt=k.t; break; } }
+  if(h.fill!=null){ fill=h.fill; fillAt=h.followAt; while(i<K.length&&K[i].t+9e5<=h.followAt) i++; }   // entrada = precio al tocar ⭐
+  else for(;i<K.length;i++){ const k=K[i]; if(k.t+9e5<=h.followAt) continue; if(k.t>h.followAt+WAIT) break; if(k.l<=hi&&k.h>=lo){ fill=Math.min(hi,Math.max(lo,k.o)); fillAt=k.t; break; } }
   const last=K.length?K[K.length-1].c:null;
   if(fill==null) return {state:Date.now()>h.followAt+WAIT?'exp':'wait', last};
   const risk=Math.abs(fill-h.stop), R=p=>(sh?fill-p:p-fill)/risk, pc=p=>(sh?fill-p:p-fill)/fill*100; let best=0;
   for(let j=i;j<K.length;j++){ const k=K[j]; if(k.t>fillAt+MAX){ const c=K[j-1].c; return {state:'time',fill,fillAt,exitAt:fillAt+MAX,exit:c,R:R(c),pct:pc(c),best,last}; }
-    if(j>i||true){ if(sh?k.h>=h.stop:k.l<=h.stop) return {state:'stop',fill,fillAt,exitAt:k.t,exit:h.stop,R:-1,pct:pc(h.stop),best,last};
+    { if(sh?k.h>=h.stop:k.l<=h.stop) return {state:'stop',fill,fillAt,exitAt:k.t,exit:h.stop,R:-1,pct:pc(h.stop),best,last};
       if(sh?k.l<=h.tp:k.h>=h.tp) return {state:'tp',fill,fillAt,exitAt:k.t,exit:h.tp,R:R(h.tp),pct:pc(h.tp),best:Math.max(best,pc(h.tp)),last}; }
     best=Math.max(best,pc(sh?k.l:k.h)); }
-  return {state:'act',fill,fillAt,R:R(last),pct:pc(last),best,last,left:Math.max(0,fillAt+MAX-Date.now())};
+  const px=last!=null?last:fill; return {state:'act',fill,fillAt,R:R(px),pct:pc(px),best,last:px,left:Math.max(0,fillAt+MAX-Date.now())};
 }
+// botón compacto en el panel + ventana emergente
+function rgtBar(){ const b=$('rgTrk'); if(!b) return; const n=st=>RGT.filter(h=>h.state===st).length, act=RGT.filter(h=>h.state==='act'), live=act.reduce((s,h)=>s+(h.res&&h.res.R||0),0);
+  b.innerHTML=`<button class="rgtopen" id="rgtOpen">📌 Seguimiento · <b>${RGT.length}</b>${RGT.length?` <span>· ${act.length} activa${act.length===1?'':'s'}${act.length?` (<b style="color:${live>=0?'#86efac':'#fca5a5'}">${live>=0?'+':''}${live.toFixed(2)} R</b>)`:''} · ${n('tp')} TP · ${n('stop')} stop</span>`:' <span>· toca ⭐ Seguir en una tarjeta</span>'}<i>›</i></button>`;
+  $('rgtOpen').onclick=rgtOpen; }
+function rgtOpen(){ $('rgtModal').classList.add('open'); rgtRender(); rgtUpdate(); }
+function rgtClose(){ $('rgtModal').classList.remove('open'); }
 async function rgtUpdate(){
   if(RGT_BUSY||!RGT.length){ rgtRender(); return; } RGT_BUSY=true; rgtRender();
   for(const h of RGT){ if(['tp','stop','time','exp'].includes(h.state)&&h.res) continue;
@@ -5193,8 +5206,8 @@ async function rgtUpdate(){
   RGT_AT=Date.now(); RGT_BUSY=false; rgtSave(); rgtRender();
 }
 function rgtRender(){
-  const el=$('rgTrk'); if(!el) return;
-  if(!RGT.length){ el.innerHTML='<div class="rgtk"><div class="rgth"><b>📌 Seguimiento</b></div><div class="pst">Toca ⭐ Seguir en una tarjeta para ver su resultado en progreso.</div></div>'; return; }
+  const el=$('rgtBody'); if(!el) return; rgtBar();
+  if(!RGT.length){ el.innerHTML='<div class="rgtk"><div class="rgth"><b>📌 Seguimiento</b><button class="ghost" id="rgtX2">✕</button></div><div class="pst">Toca ⭐ Seguir en una tarjeta para ver su resultado en progreso.</div></div>'; $('rgtX2').onclick=rgtClose; return; }
   const z=n=>String(n).padStart(2,'0'), hm=t=>{ const d=new Date(t); return `${z(d.getHours())}:${z(d.getMinutes())}`; }, dm=t=>{ const d=new Date(t); return `${z(d.getDate())}/${z(d.getMonth()+1)} ${hm(t)}`; };
   const dur=ms=>{ const h=Math.round(ms/36e5); return h<24?`${h} h`:`${Math.floor(h/24)} d ${h%24} h`; };
   const ST={wait:['🟦 Esperando entrada','#0c2f4a','#7dd3fc'],act:['🟩 Activa','#14532d','#bbf7d0'],tp:['✅ TP alcanzado','#166534','#fff'],stop:['🟥 Stop','#7f1d1d','#fecaca'],time:['⏱ Cerrada a las 48 h','#334155','#e5e7eb'],exp:['⏱ Expiró sin entrar','#334155','#cbd5e1']};
@@ -5202,6 +5215,7 @@ function rgtRender(){
     let body='';
     if(h.state==='wait'||h.state==='exp'){ const px=o.last; const dist=px?Math.abs(px-(sh?h.entryLow:h.entryHigh))/px*100:null;
       body=`<div>Zona de entrada ${F(Math.min(h.entryLow,h.entryHigh))} – ${F(Math.max(h.entryLow,h.entryHigh))}${px?` · ahora ${F(px)} (a ${dist.toFixed(1)} %)`:''}</div><div class="mu">Seguido desde ${dm(h.followAt)} · ${h.state==='exp'?'no entró en 24 h':'expira si no entra en 24 h'}</div>`; }
+    else if(h.state==='act'&&o.fill==null){ body=`<div>Entrada ${F(h.fill!=null?h.fill:h.entryLow)} · ${dm(h.followAt)} · actualizando…</div>`; }
     else if(h.state==='act'){ const a=sh?h.stop:h.stop, pos=Math.max(0,Math.min(100,(sh?(h.stop-o.last)/(h.stop-h.tp):(o.last-h.stop)/(h.tp-h.stop))*100)), e0=Math.max(0,Math.min(100,(sh?(h.stop-o.fill)/(h.stop-h.tp):(o.fill-h.stop)/(h.tp-h.stop))*100));
       body=`<div>Entró ${hm(o.fillAt)} (hace ${dur(Date.now()-o.fillAt)}) · ahora ${F(o.last)} · <b style="color:${col(o.R)}">${sg(o.pct)} % · ${sg(o.R)} R</b></div>
         <div class="rgtbar" style="background:linear-gradient(90deg,#dc2626 0 ${e0}%,#64748b ${e0}% ${e0+0.8}%,#166534 ${e0+0.8}% 100%)"><i style="left:${pos}%"></i></div>
@@ -5211,13 +5225,13 @@ function rgtRender(){
       body=`<div>${lbl} el ${dm(o.exitAt)} (en ${dur(o.exitAt-o.fillAt)}) · <b style="color:${col(o.R)}">${sg(o.pct)} % · ${sg(o.R)} R</b></div>`; }
     return `<div class="rgtrow"><div class="rgtt"><span class="pill ${sh?'rgS':'rgL'}">${sh?'SHORT':'LONG'}</span><b class="rgtgo" data-rgtgo="${h.symbol}" style="color:#fde047">${h.base}</b><span class="mu">${h.ic} ${h.lbl}</span><span class="rgts" style="background:${s[1]};color:${s[2]}">${s[0]}</span><button class="rgtdel" data-rgtdel="${h.id}" title="Quitar">🗑</button></div>${body}</div>`; }).join('');
   const n=st=>RGT.filter(h=>h.state===st).length, tot=RGT.filter(h=>['tp','stop','time'].includes(h.state)).reduce((s,h)=>s+(h.res?h.res.R:0),0);
-  el.innerHTML=`<div class="rgtk"><div class="rgth"><b>📌 Seguimiento · ${RGT.length}</b><button class="ghost" id="rgtUp">${RGT_BUSY?'Actualizando…':'🔄 Actualizar'}</button><button class="ghost" id="rgtClr">🗑 Borrar todos</button></div>
+  el.innerHTML=`<div class="rgtk"><div class="rgth"><b>📌 Seguimiento · ${RGT.length}</b><button class="ghost" id="rgtX2">✕</button></div><div class="rgth" style="margin:6px 0 2px"><button class="ghost" id="rgtUp" style="flex:1">${RGT_BUSY?'Actualizando…':'🔄 Actualizar'}</button><button class="ghost" id="rgtClr" style="flex:1">🗑 Borrar todos</button></div>
     <div class="mu">${RGT_AT?`Actualizado ${hm(RGT_AT)}`:'Sin actualizar'} · se actualiza al abrir Rangos (no escanea)</div>${rows}
     <div class="mu" style="margin-top:6px">Resumen: ${n('tp')} TP · ${n('stop')} stop · ${n('act')} activa${n('act')===1?'':'s'} · ${n('wait')} esperando${n('time')?` · ${n('time')} cerrada${n('time')>1?'s':''} a las 48 h`:''} · total cerradas <b style="color:${tot>=0?'#86efac':'#fca5a5'}">${tot>=0?'+':''}${tot.toFixed(2)} R</b></div></div>`;
-  $('rgtUp').onclick=()=>rgtUpdate();
+  $('rgtUp').onclick=()=>rgtUpdate(); $('rgtX2').onclick=rgtClose;
   $('rgtClr').onclick=()=>{ if(confirm(`¿Borrar los ${RGT.length} pares en seguimiento de Rangos?`)){ RGT=[]; rgtSave(); rgtRender(); rgRender(); } };
   el.querySelectorAll('[data-rgtdel]').forEach(b=>b.onclick=()=>{ RGT=RGT.filter(h=>h.id!==+b.dataset.rgtdel); rgtSave(); rgtRender(); rgRender(); });
-  el.querySelectorAll('[data-rgtgo]').forEach(b=>b.onclick=()=>{ const L=rgList(), i=L.findIndex(r=>r.symbol===b.dataset.rgtgo); if(i>=0&&$('rgc'+i)) $('rgc'+i).scrollIntoView({behavior:'smooth',block:'start'}); else window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${b.dataset.rgtgo}.P`,'_blank'); });
+  el.querySelectorAll('[data-rgtgo]').forEach(b=>b.onclick=()=>{ const L=rgList(), i=L.findIndex(r=>r.symbol===b.dataset.rgtgo); if(i>=0&&$('rgc'+i)){ rgtClose(); $('rgc'+i).scrollIntoView({behavior:'smooth',block:'start'}); } else window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${b.dataset.rgtgo}.P`,'_blank'); });
 }
 function rgCard(r,i){
   const v=r.v, F=v2=>fmt(v2,r.d), R=r.R, c=r.ctx||{}, sh=r.dir==='short';
@@ -5265,7 +5279,7 @@ function rgRender(){
   h+=L.map((r,i)=>rgCard(r,i)).join('');
   box.innerHTML=h;
   L.forEach((r,i)=>{ const el=$('rgc'+i); rgDraw(el.querySelector('canvas'),r); });
-  box.querySelectorAll('[data-rgtk]').forEach(b=>b.onclick=()=>{ const r=L[+b.dataset.rgtk]; rgtToggle(r); b.outerHTML=rgtStar(r,+b.dataset.rgtk); rgRender(); rgtUpdate(); });
+  box.querySelectorAll('[data-rgtk]').forEach(b=>b.onclick=async()=>{ b.disabled=true; b.textContent='…'; const r=L[+b.dataset.rgtk]; await rgtToggle(r); b.outerHTML=rgtStar(r,+b.dataset.rgtk); rgtRender(); rgtUpdate(); });
   box.querySelectorAll('[data-rggo]').forEach(e=>e.onclick=()=>$('rgc'+e.dataset.rggo).scrollIntoView({behavior:'smooth',block:'start'}));
   box.querySelectorAll('[data-rgcp]').forEach(e=>e.onclick=()=>copy(rgText(L[+e.dataset.rgcp]),e));
   box.querySelectorAll('[data-rgdl]').forEach(e=>e.onclick=()=>{ const o=rgImage(L[+e.dataset.rgdl]); showAndDownload(o.cv,o.name,e); });
