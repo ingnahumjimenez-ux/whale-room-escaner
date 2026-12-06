@@ -71,7 +71,7 @@ button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px;font-weight:6
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.card canvas{width:100%;height:330px;display:block;background:#0d1119;cursor:zoom-in}
+.card canvas{width:100%;height:440px;display:block;background:#0d1119;cursor:zoom-in}
 .lyr{display:flex;gap:4px;padding:6px 8px;background:#111827;border-top:1px solid #1e293b;overflow-x:auto}
 .lyr button{flex:0 0 auto;font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid #334155;background:transparent;color:#64748b;cursor:pointer}
 .lyr button.on{border-color:#475569;color:#e5e7eb;background:#1e293b}.lyr button.ex{margin-left:auto;background:#1e3a5f;border-color:#1e3a5f;color:#93c5fd}
@@ -140,7 +140,7 @@ button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px;font-weight:6
 .mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;max-width:1100px;width:100%}
 .mbox canvas{width:100%;height:420px;display:block;background:#0d1119;border-radius:14px 14px 0 0}
 .mcontent{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px}
-@media(max-width:820px){.mcontent{grid-template-columns:1fr}.mbox canvas{height:300px}}
+@media(max-width:820px){.mcontent{grid-template-columns:1fr}.mbox canvas{height:400px}}
 pre.signal{background:#0d1119;border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;margin:0;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
@@ -512,7 +512,7 @@ body.fabs-open #plusFab,body.fabs-open #fgFab,body.fabs-open #k1Fab,body.fabs-op
 
 /* ===== Tarjeta compacta (más pequeña y mejor acomodada) ===== */
 .card .cbody{gap:7px;padding:10px 12px 12px}
-.card canvas{height:310px}
+.card canvas{height:420px}
 .mtfl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11px;color:#cbd5e1;padding:4px 10px 0}.mtfl i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}.mtfl .mu{color:#8a9bb0}
 .card .cbody .sym{font-size:15.5px}
 .card .cbody .score{font-size:11px;padding:2px 9px}
@@ -1486,7 +1486,7 @@ function liqFmt(v){ return v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(
 
 /* ===================== GRÁFICO (log, estilo herramienta de posición) ===================== */
 /* ===================== SOPORTES Y RESISTENCIAS MULTI-TEMPORALIDAD ===================== */
-const MTF_TF=[['15m','#38bdf8',1],['30m','#a3e635',1.4],['1h','#fb923c',1.9],['4h','#e879f9',2.6]];
+const MTF_TF=[['1h','#fb923c',1.9],['4h','#e879f9',2.6]];
 const MTF={};   // símbolo → {at, lv:{tf:[{p,k,n}]}}
 function mtfLevelsOf(K){ // pivotes de 5 velas agrupados; 2 soportes y 2 resistencias más cercanos al precio
   const n=K.length-1; if(n<60) return []; const A=atrSeries(K,14), atr=A[n-1]||A[n]||0, px=K[n].c, piv=[];
@@ -1687,7 +1687,7 @@ function axisPills(g,items,y,xA,padR,top,bot,fs){
 }
 /* ---- capas de la gráfica y vista ampliada ---- */
 function layerChips(){ const L=state.layers, on=k=>k==='liq'?state.liqOn:k==='vwap'?state.vwapMode!=='off':L[k];
-  return `<div class="lyr">${[['mtf','S/R 15m–4h'],['tl','Tend.'],['fvg','FVG'],['lvl','Niveles'],['liq','Liquidez'],['vwap','VWAP']].map(([k,n])=>`<button data-ly="${k}" class="${on(k)?'on':''}">${n}</button>`).join('')}<button data-ly="fs" class="ex">⤢ Ampliar</button></div>`; }
+  return `<div class="lyr">${[['mtf','S/R 1h–4h'],['tl','Tend.'],['fvg','FVG'],['lvl','Niveles'],['liq','Liquidez'],['vwap','VWAP']].map(([k,n])=>`<button data-ly="${k}" class="${on(k)?'on':''}">${n}</button>`).join('')}<button data-ly="fs" class="ex">⤢ Ampliar</button></div>`; }
 function toggleLayer(k){
   if(k==='liq'){ state.liqOn=!state.liqOn; $('liqOn').checked=state.liqOn; }
   else if(k==='vwap'){ state.vwapMode= state.vwapMode==='off' ? (state.vwapLast||'line') : 'off'; if(state.vwapMode!=='off') state.vwapLast=state.vwapMode; $('vwapMode').value=state.vwapMode; try{ localStorage.setItem('v3_vwapMode',state.vwapMode); }catch(_){} }
