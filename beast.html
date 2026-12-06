@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escáner estilo BEAST · Pump y retesteo</title>
+<style>
+:root{--bg:#07080c;--card:#121722;--line:#243049;--mut:#8a9bb0;--txt:#e5e7eb;--or:#f97316}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;padding:12px 12px 80px}
+h1{font-size:19px;margin:0 0 2px}.mu{color:var(--mut);font-size:12px}
+.warn{background:#3b1d08;border:1px solid var(--or);color:#fed7aa;border-radius:10px;padding:8px 10px;margin:10px 0;font-size:12.5px;line-height:1.45}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.row button,.chip{border:1px solid #334155;background:transparent;color:#cbd5e1;border-radius:9px;padding:8px 10px;font-size:13px}
+.chip.on{background:var(--or);border-color:var(--or);color:#1a0a00;font-weight:700}
+.go{background:#22c55e!important;border-color:#22c55e!important;color:#052e16!important;font-weight:800;flex:1}
+select{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:7px;font-size:13px}
+.bar{height:6px;background:#1e293b;border-radius:3px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:var(--or)}
+.sig{background:var(--card);border:1px solid var(--line);border-radius:16px;margin:14px 0;overflow:hidden}
+.v3m{padding:10px 14px 4px}.v3h{display:flex;align-items:center;gap:8px}.v3h .pill{border-radius:7px;padding:3px 9px;font-weight:800;font-size:13px}
+.v3h .sy{font-size:22px;font-weight:800;color:#fde047}.v3h .q{color:#94a3b8;font-size:15px}.v3h .bd{margin-left:auto;border-radius:999px;padding:4px 11px;font-weight:800;font-size:13px}
+.bdA{background:#3b1d08;color:#fdba74;border:1px solid #f97316}.bdB{background:#0c2f4a;color:#7dd3fc;border:1px solid #0284c7}
+.chs{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}.chs span{border:1px solid #334155;border-radius:999px;padding:3px 9px;font-size:12.5px;color:#cbd5e1}.chs .g{border-color:#166534;color:#86efac}.chs .r{border-color:#7f1d1d;color:#fca5a5}
+.vd{border-radius:10px;padding:7px 10px;font-size:13.5px;margin:6px 0;background:#3b2a05;border:1px solid #f59e0b;color:#fde68a}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0}.grid5 div{border:1px solid #334155;border-radius:9px;padding:5px 2px;text-align:center;font-size:12px;line-height:1.35}.grid5 b{display:block;font-size:12.5px}
+.grid5 .t{background:#0f2a1a;border-color:#166534;color:#bbf7d0}.grid5 .s{background:#dc2626;border-color:#dc2626;color:#fff}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;border-top:1px solid var(--line);padding-top:8px;margin-top:4px}.kv>b{color:#94a3b8;font-weight:500}
+.px{border-radius:6px;padding:0 6px;color:#fff;font-weight:700}
+.sig canvas{width:100%;display:block;background:#0f1420}
+.tg{padding:10px 14px 12px;font-size:16px;line-height:1.9}.tg .h{font-size:19px;font-weight:800}.tg .sym{color:#fde047}
+.tg .tp{display:inline-block;min-width:22px;text-align:center;background:#0b0e14;border-radius:4px;margin-right:6px;font-weight:800}
+.tpv{background:#16a34a;color:#fff;border-radius:6px;padding:0 6px}.slv{background:#dc2626;color:#fff;border-radius:6px;padding:0 6px}
+.meta{border-top:1px solid var(--line);padding:8px 14px;font-size:12.5px;color:#cbd5e1;line-height:1.6}
+.meta b{color:#fff}.liq{color:#fca5a5}.ok{color:#86efac}
+.btns{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:0 14px 12px}.btns button,.btns a{border:1px solid #334155;background:transparent;color:#e5e7eb;border-radius:9px;padding:9px 4px;font-size:13px;text-align:center;text-decoration:none}
+.btns .dl{background:#16a34a;border-color:#16a34a;color:#fff;font-weight:700}
+.list{display:flex;flex-direction:column;gap:5px;margin:8px 0}.li{display:flex;gap:8px;align-items:center;background:#0f1420;border:1px solid var(--line);border-radius:9px;padding:8px 10px;font-size:13px;cursor:pointer}
+.pl{border-radius:6px;padding:1px 7px;font-weight:800;font-size:11.5px}.pL{background:#14532d;color:#bbf7d0}.pS{background:#7f1d1d;color:#fecaca}
+.li .y{color:#fde047;font-weight:800}.li .m{margin-left:auto;color:var(--mut)}
+label.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;color:#cbd5e1}
+.snapbox{background:#0f172a;border:1px solid #334155;border-radius:10px;padding:8px 10px;margin:8px 0;font-size:12.5px;line-height:1.45}
+.snaph{display:flex;align-items:center;gap:8px;justify-content:space-between}.snaph>span{flex:1}
+.snapbtn{background:transparent;border:1px solid #334155;color:#e5e7eb;border-radius:8px;padding:5px 9px;font-size:12px;white-space:nowrap;cursor:pointer}
+.snaps,.snapago{color:#8a9bb0}.snapold{margin-top:6px;background:#1e293b;border-radius:8px;padding:5px 8px;color:#bfdbfe}.snapold a{color:#93c5fd;cursor:pointer;text-decoration:underline}
+.snapwarn{margin-top:6px;background:#3b2a05;border:1px solid #f59e0b;color:#fde68a;border-radius:8px;padding:5px 8px}
+.snapl{display:none;margin-top:8px}.snapl.open{display:block}.snaplh{font-weight:700;margin-bottom:4px}
+.snapr{display:flex;gap:8px;align-items:center;padding:6px 2px;border-top:1px solid #1e293b;font-size:12px}.snapr span{flex:1;color:#cbd5e1}.snapr a{color:#93c5fd;cursor:pointer}.snapr.on{background:#172033}
+
+</style></head><body>
+<h1>🦍 Escáner estilo BEAST</h1>
+<div class="mu">Misma estructura de las señales del canal: <b>A · vender el pump</b> (SHORT tras subida vertical) y <b>B · retesteo de zona</b> (LONG tras ruptura con volumen). Entrada, 4 TP, stop y apalancamiento como ellos. Velas de 1 hora · Binance Futures.</div>
+<div class="warn">🧪 <b>Probado 1 año, 100 pares:</b> llega al TP1 el 63–80 % de las veces, pero el resultado real es <b>−0.20 a +0.03 R por operación</b> (pierde o queda en cero). Con <b>25x</b>, el 61 % de los "vender el pump" se habría liquidado antes del TP1. Úsalo para estudiar la estructura; si operas, usa el apalancamiento máximo seguro que sale en cada señal y riesgo chico.</div>
+<div class="row"><select id="npar"><option value="9999" selected>Todos los pares</option><option value="250">250 pares</option><option value="150">150 pares</option><option value="80">80 pares</option></select>
+<select id="fresh"><option value="3">Señal de las últimas 3 h</option><option value="6">Últimas 6 h</option><option value="12">Últimas 12 h</option><option value="24" selected>Últimas 24 h</option></select>
+<label class="chk"><input type="checkbox" id="aviso" checked> Copiar con aviso del test</label></div>
+<div class="row"><button class="go" id="go">▶ Escanear</button><button id="stop" disabled>■ Detener</button></div>
+<div class="bar"><i id="pb"></i></div><div class="mu" id="st">Toca ▶ Escanear. Con todos los pares tarda 2–5 minutos.</div>
+<div id="bsSnap"></div>
+<div class="row" id="flt"><button class="chip on" data-f="all">Todas</button><button class="chip" data-f="A">A · Vender el pump</button><button class="chip" data-f="B">B · Retesteo</button></div>
+<div class="list" id="lst"></div>
+<div id="out"></div>
+<script>
+/* ===================== ESCANEOS GUARDADOS · hora + resultados + historial (manual) ===================== */
+const SNAP=(()=>{
+  const DBN='escaner_v3_escaneos', MAX=1; /* solo se guarda el último escaneo */ let dbp=null; const reg={}, view={};
+  const db=()=>dbp||(dbp=new Promise((ok,ko)=>{ try{ const r=indexedDB.open(DBN,1);
+    r.onupgradeneeded=()=>{ const d=r.result; const m=d.createObjectStore('meta',{keyPath:'id',autoIncrement:true}); m.createIndex('k','k'); d.createObjectStore('data'); };
+    r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } }));
+  const req=r=>new Promise((ok,ko)=>{ r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); });
+  async function list(k){ try{ const d=await db(); const a=await req(d.transaction('meta').objectStore('meta').index('k').getAll(k)); return (a||[]).sort((x,y)=>y.ts-x.ts); }catch(e){ return []; } }
+  async function get(id){ const d=await db(); return req(d.transaction('data').objectStore('data').get(id)); }
+  const clean=x=>JSON.parse(JSON.stringify(x,(key,v)=>typeof v==='function'||(typeof Element!=='undefined'&&v instanceof Element)?undefined:v));
+  async function save(k,meta,data){
+    try{ const d=await db(); let body=data;
+      try{ structuredClone(body); }catch(e){ body=clean(body); }
+      const id=meta.ts*100+Math.floor(Math.random()*100), t=d.transaction(['meta','data'],'readwrite');
+      const done=new Promise((ok,ko)=>{ t.oncomplete=ok; t.onerror=()=>ko(t.error); t.onabort=()=>ko(t.error); });
+      try{ t.objectStore('data').put(body,id); }catch(e){ t.objectStore('data').put(clean(body),id); }
+      t.objectStore('meta').put({id,k,ts:meta.ts,sum:meta.sum||'',tf:meta.tf||''});
+      await done;
+      const all=await list(k); if(all.length>MAX){ const t2=d.transaction(['meta','data'],'readwrite'); all.slice(MAX).forEach(x=>{ t2.objectStore('meta').delete(x.id); t2.objectStore('data').delete(x.id); }); }
+      view[k]={id,ts:meta.ts,sum:meta.sum||'',tf:meta.tf||'',latest:true}; paint(k); return id;
+    }catch(e){ console.log('SNAP save',k,e); view[k]={ts:meta.ts,sum:meta.sum||'',tf:meta.tf||'',latest:true,unsaved:true}; paint(k); }
+  }
+  async function open(k,id,latest){ try{ const all=await list(k); const m=id?all.find(x=>x.id===id):all[0]; if(!m) return false;
+      const data=await get(m.id); if(data==null) return false; view[k]={...m,latest:latest!=null?latest:m.id===all[0].id};
+      try{ reg[k]&&reg[k].apply(data,view[k]); }catch(e){ console.log('SNAP apply',k,e); view[k].bad=true; }
+      paint(k); return true; }catch(e){ console.log('SNAP open',k,e); return false; } }
+  const pad=n=>String(n).padStart(2,'0');
+  const fecha=ts=>{ const d=new Date(ts); return `${d.toLocaleDateString('es',{weekday:'short'}).replace('.','')} ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()}`; };
+  const hora=ts=>{ const d=new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+  const corto=ts=>{ const d=new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hora(ts)}`; };
+  const hace=ms=>{ const m=Math.max(0,Math.round(ms/6e4)); if(m<1) return 'hace un momento'; if(m<60) return `hace ${m} min`; const h=Math.floor(m/60); if(h<24) return `hace ${h} h${m%60?` ${m%60} min`:''}`; const dd=Math.floor(h/24); return `hace ${dd} día${dd>1?'s':''}`; };
+  function html(k){ const v=view[k], R=reg[k];
+    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span></div></div>`;
+    const age=Date.now()-v.ts;
+    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span></div>
+      ${v.sum?`<div class="snaps">${v.sum}</div>`:''}
+      ${!v.latest?`<div class="snapold">👁 Viendo escaneo del ${corto(v.ts)} · <a data-snaplast="${k}">volver al último</a></div>`:age>36e5?`<div class="snapwarn">⚠️ Resultados de hace más de 1 hora: los precios pueden haber cambiado. Toca <b>${R?R.btn:'▶ Escanear'}</b> para actualizar.</div>`:''}
+      ${v.unsaved?'<div class="snaps">No se pudo guardar en el teléfono (memoria llena).</div>':''}
+      ${v.bad?`<div class="snapwarn">Este escaneo guardado no se pudo dibujar completo. Toca <b>${R?R.btn:'▶ Escanear'}</b> para uno nuevo.</div>`:''}
+      <div class="snapl" id="snapL_${k}"></div></div>`; }
+  function paint(k){ const R=reg[k]; if(!R) return; const el=document.getElementById(R.box); if(el) el.innerHTML=html(k); }
+  async function hist(k){ const el=document.getElementById('snapL_'+k); if(!el) return; if(el.classList.contains('open')){ el.classList.remove('open'); return; }
+    const all=await list(k); el.innerHTML=all.length?`<div class="snaplh">🕘 Historial · últimos ${all.length} escaneos</div>`+all.map(x=>`<div class="snapr${view[k]&&view[k].id===x.id?' on':''}"><b>${corto(x.ts)}</b><span>${x.tf?x.tf+' · ':''}${x.sum||''}</span><a data-snapview="${k}" data-id="${x.id}">Ver ›</a></div>`).join(''):'<div class="snaps">Sin escaneos guardados todavía.</div>';
+    el.classList.add('open'); }
+  document.addEventListener('click',e=>{ const a=e.target.closest('[data-snaphist],[data-snapview],[data-snaplast]'); if(!a) return; e.preventDefault(); e.stopPropagation();
+    if(a.dataset.snaphist) hist(a.dataset.snaphist);
+    else if(a.dataset.snapview) open(a.dataset.snapview,+a.dataset.id);
+    else open(a.dataset.snaplast,null,true); },true);
+  setInterval(()=>document.querySelectorAll('[data-snapts]').forEach(el=>{ el.textContent=`(${hace(Date.now()-(+el.dataset.snapts))})`; }),30000);
+  return { register(k,o){ reg[k]=o; paint(k); }, save, open, paint, view, latest:k=>open(k,null,true), isOld:k=>!!(view[k]&&!view[k].latest), hora, corto };
+})();
+
+const API='https://fapi.binance.com/fapi/v1/';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function J(u){ for(let a=0;a<4;a++){ try{ const r=await fetch(u); if(r.ok) return await r.json(); if(r.status===429||r.status===418) await sleep(4000); }catch(e){} await sleep(600*(a+1)); } throw new Error('sin respuesta de Binance'); }
+const LADDER=[0.28,0.67,1.17,1.59];               // mediana de las 9 señales del canal
+const ST={res:[],run:false,abort:false,f:'all',n:0};
+function atrS(K,p){ const o=new Array(K.length).fill(null); let a=null; for(let i=1;i<K.length;i++){ const tr=Math.max(K[i].h-K[i].l,Math.abs(K[i].h-K[i-1].c),Math.abs(K[i].l-K[i-1].c)); a=a==null?tr:(a*(p-1)+tr)/p; if(i>=p) o[i]=a; } return o; }
+function dec(p){ return p>=1000?2:p>=100?3:p>=10?4:p>=1?4:p>=0.1?5:p>=0.01?6:p>=0.001?7:8; }
+const fmt=(v,d)=>Number(v).toFixed(d);
+function detect(sym,K){
+  const n=K.length-1, A=atrS(K,14), out=[], used=new Set(); let SH=[], pend=null, busyA=-1;
+  for(let t=80;t<=n;t++){
+    const j=t-3; if(j>=3&&j+3<=n){ let isH=true; for(let q=j-3;q<=j+3;q++) if(K[q].h>K[j].h) isH=false; if(isH) SH.push({i:j,p:K[j].h,br:false}); }
+    const atr=A[t]; if(!atr) continue;
+    // A · vender el pump
+    if(t>busyA){ let ih=t-72; for(let q=t-72;q<=t-3;q++) if(K[q].h>K[ih].h) ih=q;
+      if(t-ih<=48&&!used.has(ih)){ const H=K[ih].h; let L0=Infinity; for(let q=Math.max(0,ih-72);q<=ih;q++) L0=Math.min(L0,K[q].l);
+        if(H/L0-1>=0.8){ const jj=t-2; let fr=jj>ih+1; for(let q=jj-2;q<=jj+2&&fr;q++) if(q!==jj&&K[q].h>K[jj].h) fr=false;
+          if(fr&&K[jj].h<H&&K[jj].h>=H-0.5*(H-L0)&&K[t].c<K[jj].l){ const e=K[t].c, stop=H+0.5*atr, fib=[0.236,0.382,0.5,0.618].map(f=>H-f*(H-L0));
+            if(e>fib[0]){ used.add(ih); busyA=t+12; out.push({set:'A',dir:'short',t,e,stop,fib,zone:[K[jj].l,K[jj].h],zi:jj,pump:{H,L0,ih,rise:(H/L0-1)*100},atr}); } } } } }
+    // B · ruptura con volumen y retesteo
+    if(!pend){ let lv=null; for(let q=SH.length-1;q>=0;q--){ const s=SH[q]; if(t-s.i>150) break; if(s.br) continue; if(K[t].c>s.p) s.br=true; if(!lv||s.p>lv.p) lv=s; }
+      if(lv&&lv.br&&K[t-1].c<=lv.p&&K[t].c>lv.p*1.002){ let av=0; for(let q=t-20;q<t;q++) av+=K[q].v; av/=20; if(K[t].v>=1.5*av) pend={P:lv.p,b:t,si:lv.i}; } }
+    else { const P=pend.P;
+      if(t-pend.b>24||K[t].c<P-0.5*atr) pend=null;
+      else if(t-pend.b>=2&&K[t].l<=P+0.3*atr&&K[t].c>P&&K[t].c>K[t].o){ const e=K[t].c, stop=Math.min(K[t].l,P)-0.5*atr; let lo7=Infinity; for(let q=Math.max(0,t-168);q<=t;q++) lo7=Math.min(lo7,K[q].l);
+        out.push({set:'B',dir:'long',t,e,stop,zone:[P-0.15*atr,P+0.15*atr],zi:pend.si,brk:pend.b,mover:K[t].c/lo7-1>=0.3,atr}); pend=null; } }
+  }
+  return out;
+}
+// perfil de volumen: reparte el volumen de cada vela entre su mínimo y su máximo (40 niveles)
+function vprof(K,a,b){ let lo=Infinity,hi=-Infinity; for(let i=a;i<=b;i++){ lo=Math.min(lo,K[i].l); hi=Math.max(hi,K[i].h); }
+  const N=40, st=(hi-lo)/N||1, bins=new Array(N).fill(0);
+  for(let i=a;i<=b;i++){ const k=K[i], i0=Math.max(0,Math.floor((k.l-lo)/st)), i1=Math.min(N-1,Math.floor((k.h-lo)/st)), per=k.v/(i1-i0+1); for(let j=i0;j<=i1;j++) bins[j]+=per; }
+  let poc=0; bins.forEach((v,j)=>{ if(v>bins[poc]) poc=j; }); const tot=bins.reduce((x,y)=>x+y,0);
+  let vl=poc, vh=poc, acc=bins[poc]; while(acc<tot*0.7&&(vl>0||vh<N-1)){ const dn=vl>0?bins[vl-1]:-1, up=vh<N-1?bins[vh+1]:-1; if(up>=dn){ vh++; acc+=bins[vh]; } else { vl--; acc+=bins[vl]; } }
+  return {lo,st,N,bins,poc,pocP:lo+(poc+0.5)*st,vah:lo+(vh+1)*st,val:lo+vl*st,max:bins[poc]}; }
+function vpZone(r){ const v=r.vp; if(!v) return ''; const j=Math.min(v.N-1,Math.max(0,Math.floor((r.e-v.lo)/v.st))), rel=v.bins[j]/v.max;
+  return rel>=0.6?'alto volumen':rel<=0.25?'bajo volumen (vacío)':'volumen medio'; }
+function build(sym,vol,K,s){
+  const n=K.length-1, sh=s.dir==='short', risk=Math.abs(s.e-s.stop), sg=sh?-1:1, tps=LADDER.map(m=>s.e+sg*m*risk), d=dec(s.e);
+  // estado desde la señal hasta ahora
+  let hit=0, sl=false; for(let i=s.t+1;i<=n;i++){ const b=K[i]; if(sh?b.h>=s.stop:b.l<=s.stop){ sl=true; break; } while(hit<4&&(sh?b.l<=tps[hit]:b.h>=tps[hit])) hit++; }
+  const stopPct=risk/s.e*100, safe=Math.max(1,Math.min(50,Math.floor(80/stopPct)));
+  const vp=vprof(K,Math.max(0,n-110),n);
+  return {...s, symbol:sym, base:sym.replace(/USDT$/,''), vol, K, n, tps, d, stopPct, safe, hit, sl, ago:n-s.t, last:K[n].c, vp};
+}
+async function scan(){
+  if(ST.run) return; ST.run=true; ST.abort=false; ST.res=[]; ST.n=0; $('go').disabled=true; $('stop').disabled=false; render(); const ts=Date.now();
+  try{
+    $('st').textContent='Leyendo pares de Binance Futures…';
+    const [info,tick]=await Promise.all([J(API+'exchangeInfo'),J(API+'ticker/24hr')]);
+    const vol=new Map(tick.map(t=>[t.symbol,+t.quoteVolume])), STB=new Set(['USDC','FDUSD','TUSD','BUSD','USDP','DAI','EUR','USDE']);
+    const uni=info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.contractType==='PERPETUAL'&&!STB.has(s.baseAsset)&&s.symbol!=='BTCUSDT'&&s.symbol!=='ETHUSDT'&&!/TRAD/i.test(String(s.underlyingSubType||''))&&!/EQUIT|COMMOD/i.test(String(s.underlyingType||'')))
+      .map(s=>s.symbol).sort((a,b)=>(vol.get(b)||0)-(vol.get(a)||0)).slice(0,+$('npar').value);
+    const fresh=+$('fresh').value; let i=0, done=0;
+    const work=async()=>{ while(i<uni.length&&!ST.abort){ const sym=uni[i++];
+      try{ const raw=await J(API+`klines?symbol=${sym}&interval=1h&limit=500`); const K=raw.map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[7]}));
+        const now=Date.now(); while(K.length&&K[K.length-1].t+36e5>now) K.pop();          // solo velas cerradas
+        if(K.length>=200){ for(const s of detect(sym,K)){ if(K.length-1-s.t>fresh) continue; const r=build(sym,vol.get(sym)||0,K,s); if(!r.sl&&r.hit===0) ST.res.push(r); } }
+      }catch(e){}
+      done++; ST.n=done; $('st').textContent=`Buscando… ${done}/${uni.length} · ${ST.res.length} señal(es)`; $('pb').style.width=(done/uni.length*100)+'%'; if(done%20===0) render(); } };
+    await Promise.all(Array.from({length:6},work));
+    $('st').textContent=`${ST.abort?'Detenido':'Listo'}: ${done} pares · ${ST.res.length} señal(es) activas (sin tocar TP1 ni stop)`;
+    if(done) SNAP.save('beast',{ts,tf:'1H',sum:`1H · ${done} pares · ${ST.res.filter(r=>r.set==='A').length} vender el pump · ${ST.res.filter(r=>r.set==='B').length} retesteo${ST.abort?' · detenido':''}`},{res:ST.res});
+  }catch(e){ $('st').textContent='❌ '+(e.message||e)+' · ábrelo desde tu página de GitHub en Chrome.'; }
+  ST.run=false; $('go').disabled=false; $('stop').disabled=true; render();
+}
+function draw(cv,r){
+  const g=cv.getContext('2d'), W=cv.width, H=cv.height, K=r.K, n=r.n, from=Math.max(0,n-110), padR=190, padT=60, padB=34, padL=14, ext=22;
+  let hi=-Infinity, lo=Infinity; for(let i=from;i<=n;i++){ hi=Math.max(hi,K[i].h); lo=Math.min(lo,K[i].l); }
+  [r.stop,...r.tps,r.e].forEach(p=>{ hi=Math.max(hi,p); lo=Math.min(lo,p); }); const m=(hi-lo)*0.06; hi+=m; lo-=m;
+  const cw=(W-padL-padR)/(n-from+1+ext), X=i=>padL+(i-from+0.5)*cw, Y=p=>padT+(hi-p)/(hi-lo)*(H-padT-padB);
+  g.fillStyle='#0f1420'; g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(148,163,184,.08)'; g.lineWidth=1; for(let k=1;k<6;k++){ const y=padT+k*(H-padT-padB)/6; g.beginPath(); g.moveTo(padL,y); g.lineTo(W-padR,y); g.stroke(); }
+  // caja de la zona (naranja, como en sus gráficas)
+  const zx=X(Math.max(from,r.zi)), zx2=X(n)+cw*ext*0.55; g.fillStyle='rgba(251,146,60,.22)'; g.strokeStyle='#f59e0b'; g.lineWidth=2;
+  g.fillRect(zx,Y(r.zone[1]),zx2-zx,Math.max(3,Y(r.zone[0])-Y(r.zone[1]))); g.strokeRect(zx,Y(r.zone[1]),zx2-zx,Math.max(3,Y(r.zone[0])-Y(r.zone[1])));
+  // herramienta de posición: verde TP / rojo SL
+  const px=X(r.t)+cw*0.5, px2=X(n)+cw*ext; const yE=Y(r.e), yT=Y(r.tps[3]), yS=Y(r.stop);
+  g.fillStyle='rgba(34,197,94,.20)'; g.fillRect(px,Math.min(yE,yT),px2-px,Math.abs(yT-yE)); g.fillStyle='rgba(239,68,68,.20)'; g.fillRect(px,Math.min(yE,yS),px2-px,Math.abs(yS-yE));
+  g.setLineDash([6,5]); g.lineWidth=2; r.tps.forEach(p=>{ g.strokeStyle='rgba(22,163,74,.75)'; g.beginPath(); g.moveTo(px,Y(p)); g.lineTo(px2,Y(p)); g.stroke(); }); g.setLineDash([]);
+  // perfil de volumen
+  if(r.vp){ const v=r.vp, xR=W-padR-2, wMax=(W-padL-padR)*0.2;
+    for(let j=0;j<v.N;j++){ const y1=Y(v.lo+(j+1)*v.st), y2=Y(v.lo+j*v.st), w=v.bins[j]/v.max*wMax, inVA=v.lo+j*v.st>=v.val-1e-12&&v.lo+(j+1)*v.st<=v.vah+1e-12;
+      g.fillStyle=j===v.poc?'rgba(250,204,21,.75)':inVA?'rgba(56,189,248,.42)':'rgba(56,189,248,.18)'; g.fillRect(xR-w,y1+0.5,w,Math.max(1,y2-y1-1)); }
+    g.save(); g.strokeStyle='rgba(250,204,21,.85)'; g.setLineDash([10,6]); g.lineWidth=2; g.beginPath(); g.moveTo(padL,Y(v.pocP)); g.lineTo(xR,Y(v.pocP)); g.stroke(); g.restore();
+    g.fillStyle='#facc15'; g.font='700 16px system-ui'; g.fillText('POC',padL+4,Y(v.pocP)-6); }
+  // velas
+  for(let i=from;i<=n;i++){ const k=K[i], up=k.c>=k.o, col=up?'#22c55e':'#ef4444'; g.strokeStyle=col; g.fillStyle=col; g.lineWidth=Math.max(1,cw*0.14);
+    g.beginPath(); g.moveTo(X(i),Y(k.h)); g.lineTo(X(i),Y(k.l)); g.stroke(); const y1=Y(Math.max(k.o,k.c)), y2=Y(Math.min(k.o,k.c)); g.fillRect(X(i)-cw*0.33,y1,cw*0.66,Math.max(1.5,y2-y1)); }
+  if(r.set==='A'){ g.fillStyle='#e5e7eb'; g.font='600 18px system-ui'; g.fillText(fmt(r.pump.H,r.d),X(r.pump.ih)+6,Y(r.pump.H)-6); }
+  // etiquetas del eje
+  g.font='800 20px ui-monospace,Menlo,monospace'; g.textBaseline='middle';
+  const LB=[...r.tps.map((p,k)=>[p,`TP${k+1} ${fmt(p,r.d)}`,'#16a34a','#fff']),[r.e,`E ${fmt(r.e,r.d)}`,'#e5e7eb','#0b1020'],[r.stop,`SL ${fmt(r.stop,r.d)}`,'#dc2626','#fff']].map(x=>({y:Y(x[0]),t:x[1],bg:x[2],fg:x[3]})).sort((a,b)=>a.y-b.y);
+  for(let k=1;k<LB.length;k++) if(LB[k].y-LB[k-1].y<28) LB[k].y=LB[k-1].y+28;          // apilar sin taparse
+  const over=LB[LB.length-1].y-(H-padB-6); if(over>0) LB.forEach(x=>x.y-=over);
+  for(let k=LB.length-2;k>=0;k--) if(LB[k+1].y-LB[k].y<28) LB[k].y=LB[k+1].y-28;
+  LB.forEach(x=>{ g.fillStyle=x.bg; g.fillRect(W-padR+6,x.y-13,padR-12,26); g.fillStyle=x.fg; g.fillText(x.t,W-padR+12,x.y); });
+  g.textBaseline='alphabetic'; g.fillStyle='#fde047'; g.font='800 30px ui-monospace,Menlo,monospace'; g.fillText(r.base+'/USDT',padL+4,38); const w=g.measureText(r.base+'/USDT').width;
+  g.fillStyle='#c4b5fd'; g.font='600 20px system-ui'; g.fillText(`  Perp · 1h · ${r.set==='A'?'vender el pump':'retesteo de zona'}`,padL+4+w,38);
+  const d0=new Date(K[from].t), d1=new Date(K[n].t), f2=d=>`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:00`;
+  g.fillStyle='#8a9bb0'; g.font='500 16px system-ui'; g.fillText(f2(d0),padL+4,H-10); g.fillText(f2(d1),X(n)-60,H-10);
+}
+function txt(r){ const sh=r.dir==='short', F=v=>fmt(v,r.d), N=['1️⃣','2️⃣','3️⃣','4️⃣'];
+  const L=[`➕ #${r.base} USDT | ${sh?'SHORT':'LONG'}`,'',`📊Leverage: Cross 25x`,'',`🔥Entry Targets: ${F(r.e)}`,'',`⭐Take Profit:`,'',...r.tps.flatMap((p,k)=>[`${N[k]} ${F(p)}`,'']),`❌Stop Loss: ${F(r.stop)}`,'',`${sh?'Bearish':'Bullish'} setup active — follow the signal and secure profits at targets.🚀`];
+  if($('aviso').checked) L.push('',r.safe<25?`⚠️ Stop a ${r.stopPct.toFixed(1)} %: con 25x se liquida antes del stop. Apalancamiento máximo seguro: ${r.safe}x.`:`⚠️ Stop a ${r.stopPct.toFixed(1)} %.`,'🧪 Test 1 año: TP1 63–80 % de las veces, resultado −0.20 a +0.03 R por operación.');
+  return L.join('\n'); }
+function stamp(){ const d=new Date(), p=n=>String(n).padStart(2,'0'); return {text:`${p(d.getDate())}/${p(d.getMonth()+1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`, file:`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`}; }
+function image(r){ const ch=document.createElement('canvas'); ch.width=1080; ch.height=620; draw(ch,r); const sh=r.dir==='short', F=v=>fmt(v,r.d), st=stamp();
+  const lines=[['h',`#${r.base} USDT | ${sh?'SHORT':'LONG'}`],['t','📊 Leverage: Cross 25x'+(r.safe<25?'  ·  máx. seguro '+r.safe+'x':'')],['t','🔥 Entry: '+F(r.e)],...r.tps.map((p,k)=>['tp',`TP${k+1}  ${F(p)}`]),['sl','Stop Loss  '+F(r.stop)+`  (${r.stopPct.toFixed(1)} %)`]];
+  const cv=document.createElement('canvas'); cv.width=1080; cv.height=620+40+lines.length*52+60; const g=cv.getContext('2d'); g.fillStyle='#1f2937'; g.fillRect(0,0,cv.width,cv.height); g.drawImage(ch,0,0);
+  let y=620+44; for(const [k,t] of lines){ y+=52;
+    if(k==='h'){ g.font='800 40px system-ui'; const a='#'+r.base; g.fillStyle='#fde047'; g.fillText(a,40,y); g.fillStyle='#fff'; g.fillText(t.slice(a.length),40+g.measureText(a).width,y); continue; }
+    g.font='700 32px system-ui'; if(k==='tp'||k==='sl'){ const w=g.measureText(t).width; g.fillStyle=k==='tp'?'#16a34a':'#dc2626'; g.beginPath(); g.roundRect?g.roundRect(32,y-36,w+20,46,8):g.rect(32,y-36,w+20,46); g.fill(); g.fillStyle='#fff'; g.fillText(t,42,y); }
+    else { g.fillStyle='#e5e7eb'; g.fillText(t,40,y); } }
+  g.font='500 22px system-ui'; g.fillStyle='#9ca3af'; g.fillText(`${st.text} · Escáner estilo BEAST · test 1 año: −0.20 a +0.03 R`,40,cv.height-24);
+  return {cv,name:`beast_${r.symbol}_${sh?'SHORT':'LONG'}_${st.file}.png`}; }
+function card(r,i){ const sh=r.dir==='short', F=v=>fmt(v,r.d), pc=p=>Math.abs(p-r.e)/r.e*100;
+  const chips=[ r.set==='A'?`<span class="g">Pump +${r.pump.rise.toFixed(0)} %</span><span class="g">Máx. más bajo ✓</span>`:`<span class="g">Ruptura con volumen ✓</span><span class="g">Retesteo ✓</span>${r.mover?'<span class="g">+30 % en 7 días</span>':''}`,
+    `<span>hace ${r.ago} h</span>`, r.vp?`<span style="border-color:#854d0e;color:#fde047">Vol: ${vpZone(r)}</span>`:'',`<span class="r">Stop ${r.stopPct.toFixed(1)} %</span>` ].join('');
+  const test=r.set==='A'?'−0.20 R (stop a entrada tras TP1 −0.14 · Fib + entrada −0.01)':r.mover?'+0.03 R':'−0.06 R (stop a entrada tras TP1 −0.03)';
+  return `<div class="sig" id="sg${i}"><canvas width="1080" height="620"></canvas><div class="v3m">
+    <div class="v3h"><span class="pill ${sh?'pS':'pL'}">${sh?'SHORT':'LONG'}</span><span class="sy">${r.base}</span><span class="q">/USDT · 1H</span><span class="bd ${r.set==='A'?'bdA':'bdB'}">${r.set==='A'?'A · Pump':'B · Retesteo'}</span></div>
+    <div class="chs">${chips}</div>
+    <div class="vd"><b>⚠️ ESTRUCTURA BEAST</b> · en el test de 1 año no tuvo ventaja · riesgo chico</div>
+    <div class="grid5">${r.tps.map((p,k)=>`<div class="t"><b>TP${k+1}</b>${F(p)}<br>${sh?'−':'+'}${pc(p).toFixed(1)} %</div>`).join('')}<div class="s"><b>SL</b>${F(r.stop)}<br>${sh?'+':'−'}${r.stopPct.toFixed(1)} %</div></div>
+    <div class="kv"><b>Entrada</b><span>${F(r.e)} · precio ahora ${F(r.last)}</span>
+      <b>Stop</b><span><span class="px" style="background:#dc2626">${F(r.stop)}</span> <span style="color:#fca5a5">${sh?'+':'−'}${r.stopPct.toFixed(1)} %</span></span>
+      <b>🎯 TP4</b><span><span class="px" style="background:#16a34a">${F(r.tps[3])}</span> <span style="color:#86efac">${sh?'−':'+'}${pc(r.tps[3]).toFixed(1)} % · 1.59 R</span></span>
+      <b>Apalanc.</b><span>canal: Cross 25x · ${r.safe<25?`<span style="color:#fca5a5">se liquida antes del stop</span> · <b style="color:#86efac">máx. seguro ${r.safe}x</b>`:'<span style="color:#86efac">con 25x el stop llega antes que la liquidación</span>'}</span>
+      ${r.set==='A'?`<b>Fibonacci</b><span>${r.fib.map(p=>F(p)).join(' · ')}</span>`:''}
+      ${r.vp?`<b>Perfil vol.</b><span>POC ${F(r.vp.pocP)} · zona de valor ${F(r.vp.val)} – ${F(r.vp.vah)} · entrada en ${vpZone(r)} <span style="color:#8a9bb0">(solo informativo)</span></span>`:''}
+      <b>Test</b><span style="color:#8a9bb0">${test}</span>
+      <b>Vol</b><span>${(r.vol/1e6).toFixed(1)} M USDT</span></div>
+  </div>
+  <div class="btns" style="margin-top:10px"><a href="https://www.tradingview.com/chart/?symbol=BINANCE:${r.symbol}.P" target="_blank" rel="noopener">📈 TradingView</a><button data-cp="${i}">Copiar señal</button><button class="dl" data-dl="${i}">⬇ Descargar</button></div></div>`; }
+function list(){ return ST.res.filter(r=>ST.f==='all'||r.set===ST.f).sort((a,b)=>a.ago-b.ago||b.vol-a.vol); }
+function render(){
+  const L=list(); [...$('flt').children].forEach(b=>{ const f=b.dataset.f; b.classList.toggle('on',ST.f===f); b.textContent=({all:'Todas',A:'A · Vender el pump',B:'B · Retesteo'})[f]+' '+ST.res.filter(r=>f==='all'||r.set===f).length; });
+  $('lst').innerHTML=L.map((r,i)=>`<div class="li" data-go="${i}"><span class="pl ${r.dir==='short'?'pS':'pL'}">${r.dir==='short'?'SHORT':'LONG'}</span><span class="y">${r.base}</span><span>${r.set==='A'?'pump':'retesteo'}</span><span class="m">hace ${r.ago} h · stop ${r.stopPct.toFixed(1)} %</span></div>`).join('');
+  if(!L.length){ $('out').innerHTML=`<div class="mu" style="margin:12px 2px">${ST.res.length?'Ninguna en este filtro.':ST.run?'Buscando…':'Sin señales activas. Toca ▶ Escanear.'}</div>`; return; }
+  $('out').innerHTML=L.map(card).join('');
+  L.forEach((r,i)=>{ try{ draw($('sg'+i).querySelector('canvas'),r); }catch(e){} });
+  document.querySelectorAll('[data-go]').forEach(e=>e.onclick=()=>$('sg'+e.dataset.go).scrollIntoView({behavior:'smooth',block:'start'}));
+  document.querySelectorAll('[data-cp]').forEach(e=>e.onclick=async()=>{ try{ await navigator.clipboard.writeText(txt(L[+e.dataset.cp])); e.textContent='✓ Copiada'; }catch(x){ e.textContent='No se pudo'; } setTimeout(()=>e.textContent='Copiar señal',1500); });
+  document.querySelectorAll('[data-dl]').forEach(e=>e.onclick=()=>{ const o=image(L[+e.dataset.dl]); o.cv.toBlob(b=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=o.name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }); });
+}
+$('go').onclick=scan; $('stop').onclick=()=>{ ST.abort=true; $('stop').disabled=true; };
+$('flt').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; ST.f=b.dataset.f; render(); };
+SNAP.register('beast',{box:'bsSnap',btn:'▶ Escanear',apply:d=>{ ST.res=d.res||[]; ST.f='all'; render(); $('st').textContent='Mostrando un escaneo guardado · toca ▶ Escanear para actualizar.'; }});
+SNAP.latest('beast'); render();
+</script></body></html>

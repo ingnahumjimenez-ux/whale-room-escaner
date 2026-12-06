@@ -306,7 +306,7 @@ if(typeof module!=='undefined') module.exports={analizar,analizarShort,analizarP
 <script>
 /* ===================== ESCANEOS GUARDADOS · hora + resultados + historial (manual) ===================== */
 const SNAP=(()=>{
-  const DBN='escaner_v3_escaneos', MAX=10; let dbp=null; const reg={}, view={};
+  const DBN='escaner_v3_escaneos', MAX=1; /* solo se guarda el último escaneo */ let dbp=null; const reg={}, view={};
   const db=()=>dbp||(dbp=new Promise((ok,ko)=>{ try{ const r=indexedDB.open(DBN,1);
     r.onupgradeneeded=()=>{ const d=r.result; const m=d.createObjectStore('meta',{keyPath:'id',autoIncrement:true}); m.createIndex('k','k'); d.createObjectStore('data'); };
     r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } }));
@@ -336,9 +336,9 @@ const SNAP=(()=>{
   const corto=ts=>{ const d=new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hora(ts)}`; };
   const hace=ms=>{ const m=Math.max(0,Math.round(ms/6e4)); if(m<1) return 'hace un momento'; if(m<60) return `hace ${m} min`; const h=Math.floor(m/60); if(h<24) return `hace ${h} h${m%60?` ${m%60} min`:''}`; const dd=Math.floor(h/24); return `hace ${dd} día${dd>1?'s':''}`; };
   function html(k){ const v=view[k], R=reg[k];
-    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div><div class="snapl" id="snapL_${k}"></div></div>`;
+    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span></div></div>`;
     const age=Date.now()-v.ts;
-    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div>
+    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span></div>
       ${v.sum?`<div class="snaps">${v.sum}</div>`:''}
       ${!v.latest?`<div class="snapold">👁 Viendo escaneo del ${corto(v.ts)} · <a data-snaplast="${k}">volver al último</a></div>`:age>36e5?`<div class="snapwarn">⚠️ Resultados de hace más de 1 hora: los precios pueden haber cambiado. Toca <b>${R?R.btn:'▶ Escanear'}</b> para actualizar.</div>`:''}
       ${v.unsaved?'<div class="snaps">No se pudo guardar en el teléfono (memoria llena).</div>':''}

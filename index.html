@@ -71,7 +71,7 @@ button{cursor:pointer;border:0;border-radius:9px;padding:10px 16px;font-weight:6
 .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--c)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.card canvas{width:100%;height:260px;display:block;background:#0d1119;cursor:zoom-in}
+.card canvas{width:100%;height:330px;display:block;background:#0d1119;cursor:zoom-in}
 .lyr{display:flex;gap:4px;padding:6px 8px;background:#111827;border-top:1px solid #1e293b;overflow-x:auto}
 .lyr button{flex:0 0 auto;font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid #334155;background:transparent;color:#64748b;cursor:pointer}
 .lyr button.on{border-color:#475569;color:#e5e7eb;background:#1e293b}.lyr button.ex{margin-left:auto;background:#1e3a5f;border-color:#1e3a5f;color:#93c5fd}
@@ -512,7 +512,8 @@ body.fabs-open #plusFab,body.fabs-open #fgFab,body.fabs-open #k1Fab,body.fabs-op
 
 /* ===== Tarjeta compacta (más pequeña y mejor acomodada) ===== */
 .card .cbody{gap:7px;padding:10px 12px 12px}
-.card canvas{height:236px}
+.card canvas{height:310px}
+.mtfl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:11px;color:#cbd5e1;padding:4px 10px 0}.mtfl i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:4px;vertical-align:middle}.mtfl .mu{color:#8a9bb0}
 .card .cbody .sym{font-size:15.5px}
 .card .cbody .score{font-size:11px;padding:2px 9px}
 .card .cbody .scoreadj{font-size:9.5px}
@@ -1000,7 +1001,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
 <script>
 /* ===================== ESCANEOS GUARDADOS · hora + resultados + historial (manual) ===================== */
 const SNAP=(()=>{
-  const DBN='escaner_v3_escaneos', MAX=10; let dbp=null; const reg={}, view={};
+  const DBN='escaner_v3_escaneos', MAX=1; /* solo se guarda el último escaneo */ let dbp=null; const reg={}, view={};
   const db=()=>dbp||(dbp=new Promise((ok,ko)=>{ try{ const r=indexedDB.open(DBN,1);
     r.onupgradeneeded=()=>{ const d=r.result; const m=d.createObjectStore('meta',{keyPath:'id',autoIncrement:true}); m.createIndex('k','k'); d.createObjectStore('data'); };
     r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }catch(e){ ko(e); } }));
@@ -1030,9 +1031,9 @@ const SNAP=(()=>{
   const corto=ts=>{ const d=new Date(ts); return `${pad(d.getDate())}/${pad(d.getMonth()+1)} ${hora(ts)}`; };
   const hace=ms=>{ const m=Math.max(0,Math.round(ms/6e4)); if(m<1) return 'hace un momento'; if(m<60) return `hace ${m} min`; const h=Math.floor(m/60); if(h<24) return `hace ${h} h${m%60?` ${m%60} min`:''}`; const dd=Math.floor(h/24); return `hace ${dd} día${dd>1?'s':''}`; };
   function html(k){ const v=view[k], R=reg[k];
-    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div><div class="snapl" id="snapL_${k}"></div></div>`;
+    if(!v) return `<div class="snapbox"><div class="snaph"><span>🕘 Todavía no hay escaneos guardados. Toca <b>${R?R.btn:'▶ Escanear'}</b>.</span></div></div>`;
     const age=Date.now()-v.ts;
-    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span><button class="snapbtn" data-snaphist="${k}">🕘 Historial</button></div>
+    return `<div class="snapbox"><div class="snaph"><span>🕘 <b>${v.latest?'Último escaneo':'Escaneo guardado'}:</b> ${fecha(v.ts)} · <b>${hora(v.ts)}</b> <span class="snapago" data-snapts="${v.ts}">(${hace(age)})</span></span></div>
       ${v.sum?`<div class="snaps">${v.sum}</div>`:''}
       ${!v.latest?`<div class="snapold">👁 Viendo escaneo del ${corto(v.ts)} · <a data-snaplast="${k}">volver al último</a></div>`:age>36e5?`<div class="snapwarn">⚠️ Resultados de hace más de 1 hora: los precios pueden haber cambiado. Toca <b>${R?R.btn:'▶ Escanear'}</b> para actualizar.</div>`:''}
       ${v.unsaved?'<div class="snaps">No se pudo guardar en el teléfono (memoria llena).</div>':''}
@@ -1066,7 +1067,7 @@ const CONCURRENCY = 6;
 
 let state = { running:false, abort:false, results:[], sigId:0, cfg:null, liqOn:true, liqThr:0.9,
   vwapMode:(()=>{ try{ return localStorage.getItem('v3_vwapMode')||'off'; }catch(e){ return 'off'; } })(),
-  layers:(()=>{ try{ return Object.assign({tl:true,fvg:true,lvl:true},JSON.parse(localStorage.getItem('v3_layers')||'{}')); }catch(e){ return {tl:true,fvg:true,lvl:true}; } })() };
+  layers:(()=>{ try{ return Object.assign({tl:true,fvg:true,lvl:true,mtf:true},JSON.parse(localStorage.getItem('v3_layers')||'{}')); }catch(e){ return {tl:true,fvg:true,lvl:true}; } })() };
 
 /* ===================== RED ===================== */
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
@@ -1484,6 +1485,26 @@ function computeLiq(r, start, L0, L1, nb){
 function liqFmt(v){ return v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':v.toFixed(0); }
 
 /* ===================== GRÁFICO (log, estilo herramienta de posición) ===================== */
+/* ===================== SOPORTES Y RESISTENCIAS MULTI-TEMPORALIDAD ===================== */
+const MTF_TF=[['15m','#38bdf8',1],['30m','#a3e635',1.4],['1h','#fb923c',1.9],['4h','#e879f9',2.6]];
+const MTF={};   // símbolo → {at, lv:{tf:[{p,k,n}]}}
+function mtfLevelsOf(K){ // pivotes de 5 velas agrupados; 2 soportes y 2 resistencias más cercanos al precio
+  const n=K.length-1; if(n<60) return []; const A=atrSeries(K,14), atr=A[n-1]||A[n]||0, px=K[n].c, piv=[];
+  for(let i=5;i<=n-5;i++){ let H=true,L=true; for(let q=i-5;q<=i+5;q++){ if(K[q].h>K[i].h) H=false; if(K[q].l<K[i].l) L=false; } if(H) piv.push(K[i].h); if(L) piv.push(K[i].l); }
+  piv.sort((a,b)=>a-b); const cl=[]; for(const p of piv){ const c=cl[cl.length-1]; if(c&&p-c.max<=0.5*atr){ c.sum+=p; c.n++; c.max=p; } else cl.push({sum:p,n:1,max:p}); }
+  const lv=cl.map(c=>({p:c.sum/c.n,n:c.n})).filter(l=>l.n>=2||true);
+  const R=lv.filter(l=>l.p>px).sort((a,b)=>a.p-b.p).slice(0,2).map(l=>({...l,k:'R'})), S=lv.filter(l=>l.p<px).sort((a,b)=>b.p-a.p).slice(0,2).map(l=>({...l,k:'S'}));
+  return R.concat(S); }
+async function mtfLoad(r){ const s=r.symbol, c=MTF[s]; if(c&&(c.busy||Date.now()-c.at<5*6e4)) return c; const o=MTF[s]={at:Date.now(),busy:true,lv:{}};
+  const mk=(state.cfg&&state.cfg.market)||'futures';
+  await Promise.all(MTF_TF.map(async([tf])=>{ try{ const K=tf===r.tf?r.K.slice(0,r.last+1):(await getKlines(mk,s,tf,300)).slice(0,-1); o.lv[tf]=mtfLevelsOf(K); }catch(e){ o.lv[tf]=[]; } }));
+  o.busy=false; o.at=Date.now(); return o; }
+function mtfDraw(g,r,y,lo,hi,x0,x1,fs){ const c=MTF[r.symbol]; if(!c||c.busy) return;
+  const tags=[]; MTF_TF.forEach(([tf,col,w])=>{ (c.lv[tf]||[]).forEach(l=>{ if(l.p<lo||l.p>hi) return; const yy=y(l.p);
+    g.save(); g.strokeStyle=col; g.globalAlpha=0.85; g.lineWidth=w; g.setLineDash(l.k==='S'?[]:[7,4]); g.beginPath(); g.moveTo(x0,yy); g.lineTo(x1,yy); g.stroke(); g.restore(); tags.push({yy,t:`${tf} ${l.k}`,col}); }); });
+  g.font='700 '+fs+'px ui-monospace,monospace'; tags.sort((a,b)=>a.yy-b.yy); let last=-99;
+  tags.forEach(o=>{ let yy=Math.max(o.yy,last+fs+2); last=yy; const w=g.measureText(o.t).width+6; g.fillStyle='rgba(13,17,25,.85)'; g.fillRect(x0+2,yy-fs/2-2,w,fs+3); g.fillStyle=o.col; g.fillText(o.t,x0+5,yy+fs/2-1); }); }
+function mtfLegend(){ return `<div class="mtfl">${MTF_TF.map(([tf,col])=>`<span><i style="background:${col}"></i>${tf}</span>`).join('')}<span class="mu">── soporte · - - resistencia</span></div>`; }
 function drawChart(cv, r, opts={}){
   const dpr=opts.scale||(window.devicePixelRatio||1);
   const W=opts.w||cv.clientWidth, H=opts.h||cv.clientHeight;
@@ -1539,6 +1560,8 @@ function drawChart(cv, r, opts={}){
     g.fillRect(0,y(l.price)-h/2,xEnd,h);
   });
 
+  // soportes y resistencias de 15m · 30m · 1h · 4h
+  if(LY.mtf) mtfDraw(g,r,y,lo,hi,0,xEnd,opts.big?10:8.5);
   // FVG
   if(r.fvg&&LY.fvg){
     const f=r.fvg, xs=Math.max(0,x(f.i-1)-cw/2);
@@ -1664,7 +1687,7 @@ function axisPills(g,items,y,xA,padR,top,bot,fs){
 }
 /* ---- capas de la gráfica y vista ampliada ---- */
 function layerChips(){ const L=state.layers, on=k=>k==='liq'?state.liqOn:k==='vwap'?state.vwapMode!=='off':L[k];
-  return `<div class="lyr">${[['tl','Tend.'],['fvg','FVG'],['lvl','Niveles'],['liq','Liquidez'],['vwap','VWAP']].map(([k,n])=>`<button data-ly="${k}" class="${on(k)?'on':''}">${n}</button>`).join('')}<button data-ly="fs" class="ex">⤢ Ampliar</button></div>`; }
+  return `<div class="lyr">${[['mtf','S/R 15m–4h'],['tl','Tend.'],['fvg','FVG'],['lvl','Niveles'],['liq','Liquidez'],['vwap','VWAP']].map(([k,n])=>`<button data-ly="${k}" class="${on(k)?'on':''}">${n}</button>`).join('')}<button data-ly="fs" class="ex">⤢ Ampliar</button></div>`; }
 function toggleLayer(k){
   if(k==='liq'){ state.liqOn=!state.liqOn; $('liqOn').checked=state.liqOn; }
   else if(k==='vwap'){ state.vwapMode= state.vwapMode==='off' ? (state.vwapLast||'line') : 'off'; if(state.vwapMode!=='off') state.vwapLast=state.vwapMode; $('vwapMode').value=state.vwapMode; try{ localStorage.setItem('v3_vwapMode',state.vwapMode); }catch(_){} }
@@ -1696,6 +1719,7 @@ function drawFS(){
   const same=FS.tf===r.tf, LY=state.layers;
   if(same&&LY.lvl) r.levels.forEach(l=>{ if(l.price<lo||l.price>hi) return; g.fillStyle='rgba(168,85,247,.12)'; const h=Math.max(2,Math.abs(y(l.price-r.atr*0.15)-y(l.price+r.atr*0.15))); g.fillRect(0,y(l.price)-h/2,xEnd,h); });
   if(same&&LY.fvg&&r.fvg&&r.fvg.i>=s){ const f=r.fvg, xs=x(f.i-1)-cw/2; g.fillStyle='rgba(34,211,238,.16)'; g.strokeStyle='rgba(34,211,238,.6)'; g.fillRect(xs,y(f.top),xEnd-xs,y(f.bottom)-y(f.top)); g.strokeRect(xs,y(f.top),xEnd-xs,y(f.bottom)-y(f.top)); }
+  if(LY.mtf) mtfDraw(g,r,y,lo,hi,0,xEnd,10);
   // niveles de la señal en todo el ancho
   g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(0,y(r.entryHigh),xEnd,Math.max(1.5,y(r.entryLow)-y(r.entryHigh)));
   g.setLineDash([5,4]); tg.forEach(([k,t])=>{ g.strokeStyle=k===best?'rgba(34,197,94,.95)':'rgba(34,197,94,.55)'; g.beginPath(); g.moveTo(0,y(t.p)); g.lineTo(xEnd,y(t.p)); g.stroke(); });
@@ -2345,6 +2369,7 @@ function renderResults(){
   for(const r of list){
     const el=document.createElement('div'); el.className='card'; el.innerHTML=cardHTML(r); el._r=r; box.appendChild(el);
     const cv=el.querySelector('canvas'); drawChart(cv,r);
+    if(state.layers.mtf) mtfLoad(r).then(()=>{ if(cv.isConnected) drawChart(cv,r); });
     cv.onclick=()=>openDetail(r); bindLayers(el,r);
     el.querySelector('[data-act=detail]').onclick=()=>openDetail(r);
     el.querySelector('[data-act=copy]').onclick=e=>copy(signalText(r),e.target);
@@ -5181,6 +5206,7 @@ async function rgtToggle(r){ const f=rgtFind(r);
 function rgtEval(h,K){
   { const seen=new Set(); K=K.filter(k=>!seen.has(k.t)&&seen.add(k.t)).sort((a,b)=>a.t-b.t); }   // sin velas repetidas, en orden
   const sh=h.dir==='short', lo=Math.min(h.entryLow,h.entryHigh), hi=Math.max(h.entryLow,h.entryHigh), WAIT=24*36e5, MAX=48*36e5; let i=0, fill=null, fillAt=null;
+  if(h.fill==null){ const c=K.find(k=>k.t<=h.followAt&&h.followAt<k.t+9e5)||K.find(k=>k.t>=h.followAt); if(c){ h.fill=c.c; h.fillApprox=true; } }   // seguidos con la versión anterior: entrada = precio al tocar ⭐
   if(h.fill!=null){ fill=h.fill; fillAt=h.followAt; while(i<K.length&&K[i].t+9e5<=h.followAt) i++; }   // entrada = precio al tocar ⭐
   else for(;i<K.length;i++){ const k=K[i]; if(k.t+9e5<=h.followAt) continue; if(k.t>h.followAt+WAIT) break; if(k.l<=hi&&k.h>=lo){ fill=Math.min(hi,Math.max(lo,k.o)); fillAt=k.t; break; } }
   const last=K.length?K[K.length-1].c:null;
@@ -5201,7 +5227,7 @@ function rgtClose(){ $('rgtModal').classList.remove('open'); }
 async function rgtUpdate(){
   if(RGT_BUSY||!RGT.length){ rgtRender(); return; } RGT_BUSY=true; rgtRender();
   for(const h of RGT){ if(['tp','stop','time','exp'].includes(h.state)&&h.res) continue;
-    try{ const K=await fetchSince('futures',h.symbol,'15m',h.followAt-9e5,6); const o=rgtEval(h,K); h.state=o.state; h.res=o; }catch(e){ h.err=true; } }
+    try{ const K=await fetchSince('futures',h.symbol,'15m',h.followAt-18e5,6); const o=rgtEval(h,K); h.state=o.state; h.res=o; }catch(e){ h.err=true; } }
   RGT=RGT.filter(h=>!(['tp','stop','time','exp'].includes(h.state)&&Date.now()-((h.res&&h.res.exitAt)||h.followAt)>7*864e5));
   RGT_AT=Date.now(); RGT_BUSY=false; rgtSave(); rgtRender();
 }
