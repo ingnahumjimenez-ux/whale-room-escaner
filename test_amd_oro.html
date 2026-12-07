@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Test AMD · Oro</title>
+<style>body{font-family:system-ui,sans-serif;background:#0b0e14;color:#e5e7eb;margin:0;padding:12px;font-size:14px}
+h2{margin:0 0 4px;font-size:19px}.mu{color:#8a9bb0;font-size:12px}
+button{background:#3b82f6;color:#fff;border:0;border-radius:10px;font-weight:800;font-size:15px;padding:11px 16px;width:100%;margin:10px 0}
+select{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:7px;font-size:13px;width:100%;margin-top:8px}
+.bar{height:8px;background:#1e293b;border-radius:4px;overflow:hidden;margin:6px 0}.bar i{display:block;height:100%;width:0;background:#3b82f6}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}th,td{padding:5px 3px;border-bottom:1px solid #1e293b;text-align:right}th:first-child,td:first-child{text-align:left;white-space:pre-wrap}th{color:#8a9bb0;font-weight:600;font-size:11px}
+.box{background:#111827;border:1px solid #243049;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.g{color:#86efac}.r{color:#fca5a5}.y{color:#fcd34d}
+h3{font-size:14.5px;margin:12px 0 2px}</style></head><body>
+<h2>🥇 Test AMD en oro · Acumulación → Manipulación → Distribución</h2>
+<div class="mu"><b>A</b>: rango de 24 velas con alto ≤ 3 ATR y ≥ 2 toques arriba y abajo. <b>M</b>: barre el piso (compra) o el techo (venta) entre 0.1 y 1 ATR y vuelve a cerrar dentro en ≤ 2 velas. <b>D</b>: entra cuando una vela cierra más allá del extremo de la vela del barrido (≤ 4 velas). Stop detrás de la mecha + 0.1 ATR. Mismo dibujo que el test de cripto, ahora en el mercado del autor. Usa todo el historial que tenga Binance Futures (hasta 2 años) y lo parte en dos mitades. Horarios en hora de Nueva York. Comisión 0.10 %, si una vela toca stop y objetivo se cuenta stop.<br>Para no engañarse: <b>se elige con el primer periodo y se comprueba con el segundo</b>.</div>
+<select id="sym"><option value="XAUUSDT">Oro · XAUUSDT (recomendado)</option><option value="PAXGUSDT">Oro tokenizado · PAXGUSDT (más historial, 24/7)</option><option value="XAGUSDT">Plata · XAGUSDT</option></select>
+<select id="tf"><option value="5m">5 minutos (recomendado, como el autor)</option><option value="1m">1 minuto (tarda más)</option><option value="15m">15 minutos</option></select>
+<button id="go">▶ Iniciar test AMD en oro</button>
+<div class="bar"><i id="pb"></i></div><div class="mu" id="st">Deja la pantalla encendida y el teléfono cargando. Ábrelo desde tu página de GitHub, no dentro de Claude.</div>
+<div id="out"></div>
+<script>
+const API='https://fapi.binance.com/fapi/v1/';
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function J(u){ for(let a=0;a<5;a++){ try{ const r=await fetch(u); if(r.ok) return await r.json(); if(r.status===429||r.status===418) await sleep(5000); }catch(e){} await sleep(800*(a+1)); } throw new Error('sin respuesta: '+u.split('?')[0]); }
+const MS={'5m':3e5,'15m':9e5,'1h':36e5,'1d':864e5};
+async function histRange(sym,tf,start,end,base){ let out=[], e=end; const LIM=base?1000:1500;
+  for(let g=0;g<800;g++){ const q=`klines?symbol=${sym}&interval=${tf}&limit=${LIM}&endTime=${e}`;
+    const k=(await J((base||API)+q)).map(r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]})); if(!k.length) break;
+    out=k.concat(out); e=k[0].t-1; if(k.length<LIM||k[0].t<=start) break; await sleep(120); }
+  const now=Date.now(), seen=new Set(); return out.filter(k=>{ if(seen.has(k.t)) return false; seen.add(k.t); return k.t>=start&&k.t+MS[tf]<=now; }); }
+function atrSeries(K,p=14){ const out=new Array(K.length).fill(NaN); let sum=0;
+  for(let i=1;i<K.length;i++){ const tr=Math.max(K[i].h-K[i].l,Math.abs(K[i].h-K[i-1].c),Math.abs(K[i].l-K[i-1].c));
+    if(i<=p){ sum+=tr; if(i===p) out[i]=sum/p; } else out[i]=(out[i-1]*(p-1)+tr)/p; } return out; }
+function emaS(K,p){ const k=2/(p+1), o=[]; let e=K[0].c; K.forEach((x,i)=>{ e=i?x.c*k+e*(1-k):x.c; o.push(e); }); return o; }
+let REG=null;
+async function loadReg(start){ let D=[]; try{ D=await histRange('BTCUSDT','1d',start-420*864e5,Date.now(),'https://api.binance.com/api/v3/'); }catch(e){}
+  if(!D.length||D[0].t>start-300*864e5) D=await histRange('BTCUSDT','1d',start-420*864e5,Date.now());
+  const sma=[]; let s=0; D.forEach((k,i)=>{ s+=k.c; if(i>=200) s-=D[i-200].c; sma.push(i>=199?s/200:null); }); REG={D,sma}; }
+function regAt(T){ if(!REG) return 'tra'; const D=REG.D,S=REG.sma; let lo=0,hi=D.length-1,j=-1; while(lo<=hi){ const m=(lo+hi)>>1; if(D[m].t+864e5<=T){ j=m; lo=m+1; } else hi=m-1; }
+  if(j<219||S[j]==null||S[j-20]==null) return 'tra'; const up=D[j].c>S[j], sl=S[j]-S[j-20]; return up&&sl>0?'alc':!up&&sl<0?'baj':'tra'; }
+
+const FEE=0.10, L=24;
+// todo se calcula como COMPRA; la venta usa las velas espejadas (precio → −precio), así el dibujo es idéntico
+const mir=K=>K.map(k=>({t:k.t,o:-k.o,h:-k.l,l:-k.h,c:-k.c,v:k.v}));
+function touches(K,a,b,lvl,tol,low){ let n=0,last=-9; for(let i=a;i<=b;i++){ const hit=low?K[i].l<=lvl+tol:K[i].h>=lvl-tol; if(hit&&i-last>=3){ n++; last=i; } } return n; }
+function sim(K,f,stop,t1,atr,cap){
+  const e=f.e, risk=e-stop; const fee=FEE/(risk/Math.abs(e)*100), N=K.length-1, R=p=>(p-e)/risk, out={};
+  const end=Math.min(N,f.i+cap), end4=Math.min(N,f.i+cap*4);
+  // X1 · TP fijo 2R
+  { let r=null; for(let i=f.i;i<=end;i++){ const k=K[i]; if(k.l<=stop){ r=-1; break; } if(k.h>=e+2*risk){ r=2; break; } } if(r==null) r=R(K[end].c); out.X1=r-fee; }
+  // X2 · todo en el lado opuesto del rango (T1)
+  { let r=null; for(let i=f.i;i<=end;i++){ const k=K[i]; if(k.l<=stop){ r=-1; break; } if(k.h>=t1){ r=R(t1); break; } } if(r==null) r=R(K[end].c); out.X2=r-fee; }
+  // X3 · mitad en T1, stop a entrada, resto en 2R (o T1 si está más lejos)
+  { const t2=Math.max(t1,e+2*risk); let st=stop, half=false, acc=0, r=null; for(let i=f.i;i<=end;i++){ const k=K[i];
+      if(k.l<=st){ r=acc+(half?0.5:1)*R(st); break; } if(!half&&k.h>=t1){ half=true; acc=0.5*R(t1); st=e; } if(half&&k.h>=t2){ r=acc+0.5*R(t2); break; } }
+    if(r==null) r=acc+(half?0.5:1)*R(K[end].c); out.X3=r-fee; }
+  // X4 · dejar correr: stop a entrada en 1R + seguimiento 3 ATR desde el máximo, hasta 4× el tiempo
+  { let st=stop, hi=e, r=null; for(let i=f.i;i<=end4;i++){ const k=K[i]; if(k.l<=st){ r=R(st); break; } hi=Math.max(hi,k.h); if(hi>=e+risk) st=Math.max(st,e,hi-3*atr); }
+    if(r==null) r=R(K[end4].c); out.X4=r-fee; }
+  return out; }
+function scan(K,dir,sym,A,E,cap,hr,SIG){
+  let busy=-1;
+  for(let t=L+60;t<K.length-cap-2;t++){
+    if(t<=busy) continue; const atr=A[t-1]; if(!atr) continue;
+    let lo=Infinity,hi=-Infinity; for(let i=t-L;i<t;i++){ if(K[i].l<lo) lo=K[i].l; if(K[i].h>hi) hi=K[i].h; }
+    if(hi-lo>3*atr||hi-lo<0.8*atr) continue;                       // A · rango
+    const k=K[t]; if(!(k.l<lo-0.1*atr)) continue;                    // M · perfora el piso
+    let j=-1, sw=k.l; for(let q=t;q<=t+2;q++){ sw=Math.min(sw,K[q].l); if(sw<lo-1*atr) break; if(K[q].c>lo){ j=q; break; } }
+    if(j<0) continue;                                                 // no volvió dentro (o fue ruptura real)
+    if(touches(K,t-L,t-1,lo,0.25*atr,true)<2||touches(K,t-L,t-1,hi,0.25*atr,false)<2) continue;
+    let c=-1; for(let q=j;q<=t+4;q++){ if(K[q].l<sw) sw=K[q].l; if(sw<lo-1*atr) break; if(K[q].c>k.h){ c=q; break; } }   // D · confirmación
+    if(c<0) continue;
+    const e=K[c].c, stop=sw-0.1*atr, risk=e-stop; if(!(risk>0.15*atr)) continue;
+    const t1=hi>e+0.3*risk?hi:e+risk;                                  // lado opuesto del rango
+    const o=sim(K,{i:c+1,e},stop,t1,atr,cap); busy=c+Math.min(cap,24);
+    let av=0; for(let z=t-20;z<t;z++) av+=K[z].v; av/=20;
+    let mx=-Infinity; for(let z=t-2*L;z<t-L;z++) mx=Math.max(mx,K[z].h);
+    const body=Math.min(k.o,k.c)-k.l, rng=k.h-k.l;
+    
+    SIG.push({ts:K[t].t,dir,sym,x:o,t1R:(t1-e)/risk,
+      pre:mx>=(hi+lo)/2+3*atr,             // movimiento previo ≥ 3 ATR en contra (caída antes de la compra)
+      wick:rng>0&&body/rng>=0.5,           // mecha del barrido ≥ 50 %
+      vol:k.v>=1.5*av,                     // volumen del barrido ≥ 1.5×
+      lon:hr(k.t)==='lon', ny:hr(k.t)==='ny',
+      tend:K[c].c>E[c],                    // a favor de la EMA 200
+      });
+  } }
+let REG_T=()=>'tra';
+const EX=[['X1','TP fijo 2R'],['X2','Todo en el lado opuesto del rango'],['X3','Mitad lado opuesto + stop a entrada + resto 2R'],['X4','Dejar correr: entrada en 1R + seguimiento 3 ATR']];
+const FL=[['pre','Movimiento previo'],['wick','Mecha ≥ 50 %'],['vol','Volumen ≥ 1.5×'],['lon','Apertura Londres (03–06 NY)'],['ny','Apertura NY (08–11 NY)'],['tend','A favor EMA200']];
+const DIRS=[['all','Compra + venta'],['long','Solo compra'],['short','Solo venta']];
+const SIG=[]; let INFO='', MID=0, START=0;
+function agg(list,ex){ if(!list.length) return null; const r=list.map(s=>s.x[ex]), n=r.length, av=r.reduce((a,b)=>a+b,0)/n, w=r.filter(x=>x>0); return {n,av,win:w.length/n,tot:r.reduce((a,b)=>a+b,0)}; }
+const fR=v=>(v>=0?'+':'')+v.toFixed(2), cR=v=>v>0.05?'g':v<-0.05?'r':'y', pc=v=>Math.round(v*100)+'%';
+const cell=a=>a?`<td>${a.n}</td><td class="${cR(a.av)}"><b>${fR(a.av)}</b></td><td>${pc(a.win)}</td>`:'<td>0</td><td>—</td><td>—</td>';
+function report(){
+  const IS=SIG.filter(s=>s.ts<MID), OS=SIG.filter(s=>s.ts>=MID), P1='periodo 1', P2='periodo 2';
+  let h=`<div class="box">${INFO} · ${SIG.length} señales AMD (${SIG.filter(s=>s.dir==='long').length} compras · ${SIG.filter(s=>s.dir==='short').length} ventas)</div>`;
+  h+=`<h3>1 · AMD sin filtros (las 4 salidas)</h3><div style="overflow-x:auto"><table><tr><th>Salida · dirección</th><th>Ops ${P1}</th><th>R/op</th><th>Gana</th><th>Ops ${P2}</th><th>R/op</th><th>Gana</th></tr>`;
+  for(const [k,n] of EX) for(const [d,dn] of DIRS){ const f=s=>d==='all'||s.dir===d; h+=`<tr><td>${d==='all'?'<b>'+n+'</b>':'   '+dn}</td>${cell(agg(IS.filter(f),k))}${cell(agg(OS.filter(f),k))}</tr>`; }
+  h+='</table></div>';
+  // cada filtro por separado (salida X1, ambos periodos juntos)
+  h+=`<h3>2 · ¿Qué aporta cada filtro? (TP fijo 2R, los 2 periodos)</h3><div style="overflow-x:auto"><table><tr><th>Filtro</th><th>Ops con</th><th>R/op con</th><th>Gana</th><th>Ops sin</th><th>R/op sin</th><th>Gana</th></tr>`+
+    FL.map(([k,n])=>`<tr><td>${n}</td>${cell(agg(SIG.filter(s=>s[k]),'X1'))}${cell(agg(SIG.filter(s=>!s[k]),'X1'))}</tr>`).join('')+'</table></div>';
+  // búsqueda: combinaciones de filtros × salidas × dirección, elegidas en el periodo 1
+  const combos=[]; for(let m=0;m<(1<<FL.length);m++){ const fs=FL.filter((f,i)=>m&(1<<i));
+    for(const [d,dn] of DIRS){ const pass=s=>(d==='all'||s.dir===d)&&fs.every(f=>s[f[0]]); const a1=IS.filter(pass), a2=OS.filter(pass);
+      for(const [k] of EX){ const A=agg(a1,k); if(A&&A.n>=20) combos.push({name:dn+(fs.length?' · '+fs.map(f=>f[1]).join(' + '):' · sin filtros'),ex:k,A,B:agg(a2,k),pass}); } } }
+  combos.sort((x,y)=>y.A.av-x.A.av); const top=combos.slice(0,12);
+  h+=`<h3>3 · Las 12 mejores combinaciones (elegidas en el ${P1}, comprobadas en el ${P2})</h3><div class="mu">Mínimo 20 operaciones en el ${P1}. Lo que cuenta es la columna del ${P2}.</div><div style="overflow-x:auto"><table><tr><th>Combinación</th><th>Salida</th><th>Ops ${P1}</th><th>R/op</th><th>Ops ${P2}</th><th>R/op</th><th>Gana</th></tr>`+
+    top.map(c=>`<tr><td>${c.name}</td><td>${c.ex}</td><td>${c.A.n}</td><td class="${cR(c.A.av)}"><b>${fR(c.A.av)}</b></td><td>${c.B?c.B.n:0}</td><td class="${c.B?cR(c.B.av):''}"><b>${c.B?fR(c.B.av):'—'}</b></td><td>${c.B?pc(c.B.win):'—'}</td></tr>`).join('')+'</table></div>';
+  const best=top.find(c=>c.B&&c.B.n>=10);
+  if(best){
+    const all=SIG.filter(best.pass), Q={}; all.forEach(s=>{ const d=new Date(s.ts), q=d.getUTCFullYear()+' T'+(Math.floor(d.getUTCMonth()/3)+1); (Q[q]=Q[q]||[]).push(s); });
+    h+=`<h3>4 · La mejor combinación, trimestre por trimestre</h3><div class="mu">${best.name} · ${best.ex}</div><div style="overflow-x:auto"><table><tr><th>Trimestre</th><th>Ops</th><th>R/op</th><th>Gana</th><th>R total</th></tr>`+
+      Object.keys(Q).sort().map(q=>{ const a=agg(Q[q],best.ex); return `<tr><td>${q}</td>${cell(a)}<td class="${cR(a.tot)}">${fR(a.tot)}</td></tr>`; }).join('')+'</table></div>';
+    const v=best.B.av; h+=`<div class="box"><b>Resumen</b><br>Mejor estructura elegida en el ${P1}: <b>${best.name}</b> con salida <b>${best.ex}</b><br>${P1}: ${fR(best.A.av)} R/op (${best.A.n} ops) · <b>${P2} (comprobación): ${fR(v)} R/op</b> (${best.B.n} ops, gana ${pc(best.B.win)}) · R total ${P2}: <b>${fR(best.B.tot)} R</b><br>${v>=0.2?'<b class="g">✅ AMD tiene ventaja y se sostiene fuera de la muestra</b>':v>0.05?'<b class="y">≈ Ventaja pequeña fuera de la muestra</b>':'<b class="r">❌ La ventaja del periodo de búsqueda no se sostuvo</b>'}<br><span class="mu">Comisión 0.10 % incluida. Toma captura de todas las tablas.</span></div>`; }
+  $('out').innerHTML=h;
+}
+const NYH=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'numeric',hour12:false});
+const hrNY=T=>{ const p=NYH.formatToParts(new Date(T)); const h=+p.find(x=>x.type==='hour').value%24, m=+p.find(x=>x.type==='minute').value; return h+m/60; };
+const sesOf=T=>{ const h=hrNY(T); return h>=3&&h<6?'lon':h>=8&&h<11?'ny':''; };
+$('go').onclick=async()=>{
+  $('go').disabled=true; $('go').textContent='Probando…'; SIG.length=0;
+  const sym=$('sym').value, tf=$('tf').value, end=Date.now(), start=end-730*864e5;
+  const cap=tf==='15m'?96:tf==='5m'?144:240;                                   // tiempo máximo: 1 día en 15m, 12 h en 5m, 4 h en 1m
+  try{
+    $('st').textContent=`${sym}: descargando velas ${tf} (puede tardar varios minutos)…`; $('pb').style.width='5%';
+    const K=await histRange(sym,tf,start,end); if(K.length<2000) throw new Error(`${sym} no tiene suficiente historial en ${tf} (${K.length} velas)`);
+    START=K[300].t; MID=START+(end-START)/2; $('pb').style.width='60%';
+    const d0=new Date(START).toLocaleDateString('es'), d1=new Date(MID).toLocaleDateString('es'), d2=new Date(end).toLocaleDateString('es');
+    $('st').textContent=`${sym}: buscando AMD en ${K.length} velas…`; await sleep(30);
+    const A=atrSeries(K,14), E=emaS(K,200), M=mir(K), EM=E.map(x=>-x);
+    scan(K,'long',sym,A,E,cap,sesOf,SIG); scan(M,'short',sym,A,EM,cap,sesOf,SIG);
+    INFO=`<b>${sym} · ${tf}</b> · ${K.length} velas · periodo 1: ${d0} → ${d1} · periodo 2: ${d1} → ${d2}`;
+    $('pb').style.width='100%'; $('st').textContent='✅ Test terminado. Toma captura de todos los resultados.'; report();
+  }catch(e){ $('st').textContent='❌ '+(e.message||e); }
+  $('go').disabled=false; $('go').textContent='▶ Repetir test';
+};
+</script></body></html>
