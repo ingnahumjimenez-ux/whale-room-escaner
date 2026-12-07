@@ -1505,6 +1505,17 @@ function mtfDraw(g,r,y,lo,hi,x0,x1,fs){ const c=MTF[r.symbol]; if(!c||c.busy) re
   g.font='700 '+fs+'px ui-monospace,monospace'; tags.sort((a,b)=>a.yy-b.yy); let last=-99;
   tags.forEach(o=>{ let yy=Math.max(o.yy,last+fs+2); last=yy; const w=g.measureText(o.t).width+6; g.fillStyle='rgba(13,17,25,.85)'; g.fillRect(x0+2,yy-fs/2-2,w,fs+3); g.fillStyle=o.col; g.fillText(o.t,x0+5,yy+fs/2-1); }); }
 function mtfLegend(){ return `<div class="mtfl">${MTF_TF.map(([tf,col])=>`<span><i style="background:${col}"></i>${tf}</span>`).join('')}<span class="mu">── soporte · - - resistencia</span></div>`; }
+// gráficas perezosas: solo se dibujan las tarjetas visibles y se liberan las que quedan lejos (evita que el teléfono se quede sin memoria)
+const LZ_OK='IntersectionObserver' in window, LZM=new Map();
+function lzCb(es){ es.forEach(e=>{ const cv=e.target;
+    if(!cv.isConnected){ cv._lz&&cv._lz.unobserve(cv); return; }
+    if(e.isIntersecting){ if(!cv._drawn){ cv._drawn=true; try{ cv._draw(); }catch(x){} } }
+    else if(cv._drawn){ cv._drawn=false; cv.width=1; cv.height=1; } }); }
+function lzRoot(el){ for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){ const o=getComputedStyle(p).overflowY; if((o==='auto'||o==='scroll')&&p.scrollHeight>=p.clientHeight) return p; } return null; }
+function lazyChart(cv,fn){ cv._draw=fn; if(!LZ_OK){ fn(); return; } const root=lzRoot(cv);
+  let ob=LZM.get(root); if(!ob){ ob=new IntersectionObserver(lzCb,{root,rootMargin:'1200px 0px'}); LZM.set(root,ob); }
+  cv._lz=ob; cv._drawn=false; ob.observe(cv); }
+function lazyFree(box){ if(!box) return; box.querySelectorAll('canvas').forEach(cv=>{ if(cv._lz) cv._lz.unobserve(cv); cv._drawn=false; cv.width=1; cv.height=1; }); }
 function drawChart(cv, r, opts={}){
   const dpr=opts.scale||(window.devicePixelRatio||1);
   const W=opts.w||cv.clientWidth, H=opts.h||cv.clientHeight;
@@ -2362,14 +2373,14 @@ function renderResults(){
   list.sort((a,b)=>key(a)-key(b));
   list=pins.concat(list);
   renderCtxBar(); renderModo(); k1Badge();
-  const box=$('results'); box.innerHTML='';
+  const box=$('results'); lazyFree(box); box.innerHTML='';
   $('emptyMsg').style.display=list.length?'none':'block';
   if(!list.length && state.results.length>0) $('emptyMsg').innerHTML=`Ninguna señal cumple los filtros. Hay ${state.results.length} señal(es) encontradas, pero ninguna con probabilidad de T5 ≥ ${Math.round(minP*100)} % (o con ese estado). Puedes bajar "Prob. mín. T5".`;
   if(!list.length && state.results.length===0 && !state.running) $('emptyMsg').innerHTML=state.cfg?'No se encontraron setups con esos filtros. Prueba bajar el puntaje mínimo, usar "2 de 3" confluencias u otra temporalidad.':'Elige la temporalidad y presiona <b>Analizar todas las criptomonedas</b>.';
   for(const r of list){
     const el=document.createElement('div'); el.className='card'; el.innerHTML=cardHTML(r); el._r=r; box.appendChild(el);
-    const cv=el.querySelector('canvas'); drawChart(cv,r);
-    if(state.layers.mtf) mtfLoad(r).then(()=>{ if(cv.isConnected) drawChart(cv,r); });
+    const cv=el.querySelector('canvas');
+    lazyChart(cv,()=>{ drawChart(cv,r); if(state.layers.mtf) mtfLoad(r).then(()=>{ if(cv.isConnected&&cv._drawn) drawChart(cv,r); }); });
     cv.onclick=()=>openDetail(r); bindLayers(el,r);
     el.querySelector('[data-act=detail]').onclick=()=>openDetail(r);
     el.querySelector('[data-act=copy]').onclick=e=>copy(signalText(r),e.target);
@@ -4934,7 +4945,7 @@ function tfInBx(base){ if(!TF.bx||!base) return false; const b=String(base).toUp
 function tfFiltered(){ return TF.res.filter(r=>(TF.cat==='all'||r.tfCat===TF.cat)&&(!TF.only||r.meetsFilters)); }
 function tfRender(){
   tfRenderHead();
-  const box=$('tfList'); box.innerHTML='';
+  const box=$('tfList'); lazyFree(box); box.innerHTML='';
   TF.res.forEach(r=>{ if(!r.st) r.st=signalStatus(r); });
   TF.res.forEach(r=>{ r.tfBx=tfInBx(r.tfBase); });
   const list=tfFiltered().slice().sort((a,b)=>(b.tfBx-a.tfBx)||(b.meetsFilters-a.meetsFilters)||(b.score-a.score));
@@ -4949,7 +4960,7 @@ function tfRender(){
       `<div class="tfl">⚡ Apalancamiento seguro según la tarjeta · máx. Binance: ${r.tfMaxLev?r.tfMaxLev+'x':'según contrato'}</div>`;
     const body=el.querySelector('.cbody')||el; body.insertBefore(tag,body.firstChild);
     box.appendChild(el);
-    const cv=el.querySelector('canvas'); if(cv){ drawChart(cv,r); cv.onclick=()=>openDetail(r); bindLayers(el,r); }
+    const cv=el.querySelector('canvas'); if(cv){ lazyChart(cv,()=>{ drawChart(cv,r); if(state.layers.mtf) mtfLoad(r).then(()=>{ if(cv.isConnected&&cv._drawn) drawChart(cv,r); }); }); cv.onclick=()=>openDetail(r); bindLayers(el,r); }
     const q=a=>el.querySelector(a);
     if(q('[data-act=detail]')) q('[data-act=detail]').onclick=()=>openDetail(r);
     if(q('[data-act=copy]')) q('[data-act=copy]').onclick=e=>copy(signalText(r),e.target);
@@ -4975,7 +4986,7 @@ async function tfScan(){
           r.tfMaxLev=({metal:50,ener:100,idx:20,stock:10})[u.cat];
           r.meetsFilters=r.score>=strict.minScore&&r.cores>=strict.minCores; TF.res.push(r); }
       }catch(e){}
-      done++; if(done%4===0) tfRender();
+      done++; if(done%15===0) tfRender();
     }
     try{ await enrichContext(cfg, TF.res, false); TF.res.forEach(r=>{ r.meetsFilters=r.score>=strict.minScore&&r.cores>=strict.minCores; }); }catch(e){}
     $('tfSt').textContent=`${TF.abort?'Detenido':'Terminado'}: ${TF.uni.length} contratos · ${TF.res.filter(r=>r.meetsFilters).length} cumplen tus filtros (${TF_LABEL[cfg.tf]}).`;
