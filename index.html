@@ -292,6 +292,46 @@ body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.35 system-ui,-ap
 /* v3: burbuja y panel "Jaxon" (escáner Estilo Jaxon, archivo jaxon.html) */
 #jxFab{position:fixed;right:14px;bottom:274px;z-index:7;width:54px;height:54px;border-radius:50%;border:0;padding:0;cursor:pointer;background:radial-gradient(circle at 30% 30%,#f472b6,#be185d);color:#fff;font-weight:900;font-size:12px;line-height:1.05;box-shadow:0 8px 24px rgba(190,24,93,.55),0 0 0 3px rgba(244,114,182,.25)}
 #jxFab small{display:block;font-size:15px;margin-bottom:1px}
+#poFab{position:fixed;right:14px;bottom:602px;z-index:7;width:54px;height:54px;border-radius:50%;padding:0;cursor:pointer;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #22c55e;color:#bbf7d0;font-weight:900;font-size:10.5px;line-height:1.05;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(24px) scale(.8);transition:opacity .2s,transform .22s}
+#poFab .ic{display:block;font-size:17px;margin-bottom:1px}
+body.fabs-open #poFab{opacity:1;pointer-events:auto;transform:none}
+#poPanel{position:fixed;inset:0;z-index:8;background:rgba(5,8,14,.72);backdrop-filter:blur(3px);display:none}#poPanel.open{display:block}
+#poPanel .sheet{position:absolute;left:0;right:0;bottom:0;top:4%;max-width:900px;margin:0 auto;background:#07080c;border-radius:20px 20px 0 0;border-top:1px solid #22c55e;overflow:hidden}
+#poPanel .bar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}#poPanel .bar b{font-size:13px;color:#86efac}
+#poPanel .bar .x{margin-left:auto;background:#18202f;border:1px solid #253047;color:#e5e7eb;border-radius:10px;width:36px;height:36px;font-size:18px;padding:0}
+#poPanel iframe{border:0;width:100%;height:calc(100% - 54px);background:#07080c}
+#obFab{position:fixed;right:14px;bottom:602px;z-index:7;width:54px;height:54px;border-radius:50%;padding:0;cursor:pointer;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #d4a72c;color:#fde68a;font-weight:900;font-size:10.5px;line-height:1.05;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(24px) scale(.8);transition:opacity .2s,transform .22s}
+#obFab .ic{display:block;font-size:17px;margin-bottom:1px}
+body.fabs-open #obFab{opacity:1;pointer-events:auto;transform:none}
+#obPanel{position:fixed;inset:0;z-index:8;background:rgba(5,8,14,.72);backdrop-filter:blur(3px);display:none}#obPanel.open{display:block}
+#obPanel .sheet{position:absolute;left:0;right:0;bottom:0;top:4%;max-width:900px;margin:0 auto;background:#07080c;border-radius:20px 20px 0 0;border-top:1px solid #d4a72c;overflow:hidden}
+#obPanel .bar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}#obPanel .bar b{font-size:13px;color:#fde68a}
+#obPanel .bar .x{margin-left:auto;background:#18202f;border:1px solid #253047;color:#e5e7eb;border-radius:10px;width:36px;height:36px;font-size:18px;padding:0}
+#obPanel iframe{border:0;width:100%;height:calc(100% - 54px);background:#07080c}
+#fpFab{position:fixed;right:14px;bottom:602px;z-index:7;width:54px;height:54px;border-radius:50%;padding:0;cursor:pointer;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #38bdf8;color:#bae6fd;font-weight:900;font-size:10.5px;line-height:1.05;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(24px) scale(.8);transition:opacity .2s,transform .22s}
+#fpFab .ic{display:block;font-size:17px;margin-bottom:1px}
+body.fabs-open #fpFab{opacity:1;pointer-events:auto;transform:none}
+#fpPanel{position:fixed;inset:0;z-index:8;background:rgba(5,8,14,.72);backdrop-filter:blur(3px);display:none}#fpPanel.open{display:block}
+#fpPanel .sheet{position:absolute;left:0;right:0;bottom:0;top:4%;max-width:900px;margin:0 auto;background:#07080c;border-radius:20px 20px 0 0;border-top:1px solid #38bdf8;overflow:hidden}
+#fpPanel .bar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}#fpPanel .bar b{font-size:13px;color:#bae6fd}
+#fpPanel .bar .x{margin-left:auto;background:#18202f;border:1px solid #253047;color:#e5e7eb;border-radius:10px;width:36px;height:36px;font-size:18px;padding:0}
+#fpPanel iframe{border:0;width:100%;height:calc(100% - 54px);background:#07080c}
+#rdFab{position:fixed;right:14px;bottom:602px;z-index:7;width:54px;height:54px;border-radius:50%;padding:0;cursor:pointer;background:rgba(255,255,255,.08);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #22d3ee;color:#a5f3fc;font-weight:900;font-size:10.5px;line-height:1.05;box-shadow:0 6px 20px rgba(0,0,0,.45);opacity:0;pointer-events:none;transform:translateY(24px) scale(.8);transition:opacity .2s,transform .22s}
+#rdFab .ic{display:block;font-size:17px;margin-bottom:1px}
+body.fabs-open #rdFab{opacity:1;pointer-events:auto;transform:none}
+#rdPanel{position:fixed;inset:0;z-index:8;background:rgba(5,8,14,.72);backdrop-filter:blur(3px);display:none}#rdPanel.open{display:block}
+#rdPanel .sheet{position:absolute;left:0;right:0;bottom:0;top:4%;max-width:900px;margin:0 auto;background:#07080c;border-radius:20px 20px 0 0;border-top:1px solid #22d3ee;overflow:hidden}
+#rdPanel .bar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}#rdPanel .bar b{font-size:13px;color:#a5f3fc}
+#rdPanel .bar .x{margin-left:auto;background:#18202f;border:1px solid #253047;color:#e5e7eb;border-radius:10px;width:36px;height:36px;font-size:18px;padding:0}
+#rdPanel iframe{border:0;width:100%;height:calc(100% - 54px);background:#07080c}
+body.fabs-open #rdFab{bottom:666px!important}
+
+/* menú: sin Plus 15m ni 1000 velas · nuevo orden */
+#plusFab,#k1Fab,#plusPanel,#k1Panel{display:none!important}
+body.fabs-open #fgFab{bottom:90px!important}body.fabs-open #bolFab{bottom:154px!important}body.fabs-open #jxFab{bottom:218px!important}
+body.fabs-open #tfFab{bottom:282px!important}body.fabs-open #rgFab{bottom:346px!important}body.fabs-open #rbFab{bottom:410px!important}
+body.fabs-open #poFab{bottom:474px!important}body.fabs-open #obFab{bottom:538px!important}body.fabs-open #fpFab{bottom:602px!important}
+
 #jxPanel{position:fixed;inset:0;z-index:8;background:rgba(5,8,14,.72);backdrop-filter:blur(3px);display:none}#jxPanel.open{display:block}
 #jxPanel .sheet{position:absolute;left:0;right:0;bottom:0;top:4%;max-width:900px;margin:0 auto;background:#0e131b;border-radius:20px 20px 0 0;border-top:1px solid #be185d;overflow:hidden}
 #jxPanel .bar{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}#jxPanel .bar b{font-size:13px;color:#f9a8d4}
@@ -936,6 +976,14 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
 <div style="font-size:12px;color:#8a9bb0;margin:0 0 10px" id="fgSt"></div><div id="fgBody"></div></div></div>
 <button id="jxFab" title="Escáner Estilo Jaxon"><small>📍</small>Jaxon</button>
 <div id="jxPanel"><div class="sheet"><div class="bar"><b>📍 Escáner Estilo Jaxon · Binance 1H</b><button class="x" id="jxX">✕</button></div><iframe id="jxFrame" title="Escáner Estilo Jaxon"></iframe></div></div>
+<button id="poFab" title="PO3 · Power of Three 4H→15m"><span class="ic">⚡</span>PO3</button>
+<div id="poPanel"><div class="sheet"><div class="bar"><b>⚡ PO3 · Barrida 4H → entrada 15m · BingX / Binance</b><button class="x" id="poX">✕</button></div><iframe id="poFrame" title="PO3"></iframe></div></div>
+<button id="obFab" title="Order Block + FVG"><span class="ic">🟨</span>OB</button>
+<div id="obPanel"><div class="sheet"><div class="bar"><b>🟨 Order Block + FVG · órdenes límite</b><button class="x" id="obX">✕</button></div><iframe id="obFrame" title="Order Block + FVG"></iframe></div></div>
+<button id="fpFab" title="FVG + Patrones"><span class="ic">🔷</span>FVG</button>
+<div id="fpPanel"><div class="sheet"><div class="bar"><b>🔷 FVG + Patrones · clásicos, armónicos, ⭐ comprobadas</b><button class="x" id="fpX">✕</button></div><iframe id="fpFrame" title="FVG + Patrones"></iframe></div></div>
+<button id="rdFab" title="Radar de Confluencias"><span class="ic">📡</span>Radar</button>
+<div id="rdPanel"><div class="sheet"><div class="bar"><b>📡 Radar de Confluencias · manual · en vivo</b><button class="x" id="rdX">✕</button></div><iframe id="rdFrame" title="Radar de Confluencias"></iframe></div></div>
 <button id="bolFab" title="Escáner de acciones de EE. UU."><small>📈</small>Bolsa<i id="bolCnt"></i></button>
 <div id="bolPanel"><div class="sheet"><div class="grab"></div>
   <div class="ph"><h2>📈 Escáner Bolsa</h2><span class="bd">v1 · Contexto</span><button class="x" id="bolX">✕</button></div>
@@ -4381,6 +4429,18 @@ function jxInit(){
   const f=$('jxFrame');
   $('jxFab').onclick=()=>{ if(!f.src) f.src='jaxon.html'; $('jxPanel').classList.add('open'); try{ f.contentWindow.renderModo&&f.contentWindow.renderModo(); }catch(e){} };
   $('jxX').onclick=()=>$('jxPanel').classList.remove('open');
+  { const pf=$('poFrame'); $('poFab').onclick=()=>{ if(!pf.src) pf.src='po3.html'; $('poPanel').classList.add('open'); };
+    $('poX').onclick=()=>$('poPanel').classList.remove('open');
+    $('poPanel').addEventListener('click',e=>{ if(e.target.id==='poPanel') $('poPanel').classList.remove('open'); }); }
+  { const pf=$('obFrame'); $('obFab').onclick=()=>{ if(!pf.src) pf.src='ob_fvg.html'; $('obPanel').classList.add('open'); };
+    $('obX').onclick=()=>$('obPanel').classList.remove('open');
+    $('obPanel').addEventListener('click',e=>{ if(e.target.id==='obPanel') $('obPanel').classList.remove('open'); }); }
+  { const pf=$('fpFrame'); $('fpFab').onclick=()=>{ if(!pf.src) pf.src='fvg_patron.html'; $('fpPanel').classList.add('open'); };
+    $('fpX').onclick=()=>$('fpPanel').classList.remove('open');
+    $('fpPanel').addEventListener('click',e=>{ if(e.target.id==='fpPanel') $('fpPanel').classList.remove('open'); }); }
+  { const pf=$('rdFrame'); $('rdFab').onclick=()=>{ if(!pf.src) pf.src='radar.html'; $('rdPanel').classList.add('open'); };
+    $('rdX').onclick=()=>$('rdPanel').classList.remove('open');
+    $('rdPanel').addEventListener('click',e=>{ if(e.target.id==='rdPanel') $('rdPanel').classList.remove('open'); }); }
   $('jxPanel').addEventListener('click',e=>{ if(e.target.id==='jxPanel') $('jxPanel').classList.remove('open'); });
 }
 jxInit();
@@ -5540,11 +5600,11 @@ async function rbUno(){
 
 /* ===== Menú de burbujas ===== */
 (function(){
-  const L={plusFab:'Plus 15m',fgFab:'Miedo y Codicia',k1Fab:'1000 velas 15m',bolFab:'Bolsa',jxFab:'Jaxon',tfFab:'TradFi',rgFab:'Rangos',rbFab:'Rebote RSI-2'};
+  const L={fgFab:'Miedo y Codicia',bolFab:'Bolsa',jxFab:'Jaxon',tfFab:'TradFi',rgFab:'Rangos',rbFab:'Rebote RSI-2',poFab:'PO3',obFab:'OB + FVG',fpFab:'FVG + Patrones',rdFab:'Radar de Confluencias'};
   Object.entries(L).forEach(([id,t])=>{ const b=document.getElementById(id); if(!b) return; b.dataset.lbl=t;
     b.addEventListener('click',()=>{ document.body.classList.remove('fabs-open'); setTimeout(()=>icono(),0); }); });
   const m=document.getElementById('menuFab'), ic=m.querySelector('.ic');
-  const PANELS=[['plusPanel','plusX'],['fgPanel','fgX'],['k1Panel','k1X'],['bolPanel','bolX'],['jxPanel','jxX'],['tfPanel','tfX'],['rgPanel','rgX'],['rbPanel','rbX']];
+  const PANELS=[['plusPanel','plusX'],['fgPanel','fgX'],['k1Panel','k1X'],['bolPanel','bolX'],['jxPanel','jxX'],['tfPanel','tfX'],['rgPanel','rgX'],['rbPanel','rbX'],['poPanel','poX'],['obPanel','obX'],['fpPanel','fpX'],['rdPanel','rdX']];
   const abierto=()=>PANELS.filter(([p])=>{const e=document.getElementById(p); return e&&e.classList.contains('open');});
   const icono=()=>{ ic.textContent=document.body.classList.contains('fabs-open')?'✕':abierto().length?'←':'☰'; m.title=abierto().length?'Volver a v3':'Escáneres y herramientas'; };
   const set=o=>{ document.body.classList.toggle('fabs-open',o); icono(); };
