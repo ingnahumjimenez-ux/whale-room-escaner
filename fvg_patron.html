@@ -359,7 +359,7 @@ function cardHTML(c,i){ const e=c.en, m=money(c);
   <div><span>💵 Ganancia en TP</span><b class="g">+$${m.win.toFixed(2)}</b></div><div><span>💵 Pérdida en SL</span><b class="r">−$${m.loss.toFixed(2)}</b></div>
   <div><span>Movimiento a TP</span><b class="g">${m.pw.toFixed(2)} %</b></div><div><span>Movimiento a SL</span><b class="r">${m.pl.toFixed(2)} %</b></div>
   <div style="grid-column:1/-1"><span>Posición desde la ${e?'entrada':c.fam==='arm'?'D':'ruptura'}</span><b>$${m.mg} × ${m.lv} = $${m.nt.toFixed(0)} · comisión ≈ $${m.fee.toFixed(2)}</b></div></div>
-  ${m.liq?`<div class="lq">⚠ El stop está a ${m.pl.toFixed(2)} %: con ${m.lv}x te liquidan antes (≈ ${(100/m.lv).toFixed(1)} %). Baja el apalancamiento.</div>`:''}
+  ${m.liq?`<div class="lq">⚠ El stop está a ${m.pl.toFixed(2)} %: con ${m.lv}x te liquidan antes (≈ ${(100/m.lv).toFixed(1)} %). <b>Usa máximo ${Math.max(1,Math.floor(90/m.pl))}x</b> para que el stop quepa sin liquidarte.</div>`:''}
   <div class="btns"><button class="sec" data-cp="${i}">📋 Copiar</button><button class="sec" data-dl="${i}">⬇ Imagen</button></div>`; }
 // dinero: siempre medido desde la Entrada 1 (TP y SL), con margen × apalancamiento
 const POS={mg:15,lv:20}; try{ Object.assign(POS,JSON.parse(localStorage.getItem('fvgp_pos')||'{}')); }catch(e){}

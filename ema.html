@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escalera de EMAs</title>
+<style>
+:root{--bg:#07080c;--card:#121722;--line:#243049;--mut:#8a9bb0;--txt:#e5e7eb;--gr:#22c55e;--rd:#ef4444;--yl:#facc15;--bl:#3b82f6}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;padding:12px 12px 80px}
+h1{font-size:20px;margin:2px 0}h1 b{color:#60a5fa}.mu{color:var(--mut);font-size:12px;line-height:1.45}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{flex:1;background:#111827;border:1px solid #334155;color:#cbd5e1;border-radius:10px;padding:9px;font-weight:700;font-size:13.5px}
+.tabs button.on{background:#14532d;border-color:var(--gr);color:#dcfce7}
+.row{display:flex;gap:6px;align-items:center;margin:8px 0;flex-wrap:wrap}
+select{background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:8px;font-size:13px;flex:1}
+.go{background:var(--gr);color:#052e16;border:0;border-radius:10px;font-weight:800;font-size:15px;padding:11px 14px;width:100%}
+.go:disabled{opacity:.5}.sec{background:#1f2937;color:#e5e7eb;border:1px solid #334155;border-radius:8px;padding:7px 10px;font-size:12.5px;font-weight:700}
+.bar{height:6px;background:#1e293b;border-radius:3px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;width:0;background:var(--gr)}
+.snap{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12.5px;color:#cbd5e1;margin:8px 0}
+.how{background:#0d1320;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.5}
+.how summary{font-weight:800;color:#bbf7d0;cursor:pointer}.how ol{margin:6px 0 0;padding-left:18px}
+.grp{font-size:13px;font-weight:800;margin:16px 2px 6px;color:#cbd5e1;display:flex;justify-content:space-between}.grp span{color:var(--mut);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+.ch{display:flex;align-items:center;gap:8px;padding:10px 12px 4px}.sym{font-size:17px;font-weight:800}.sym small{color:var(--mut);font-weight:600;font-size:12px}
+.pill{font-size:11.5px;font-weight:800;border-radius:999px;padding:3px 9px}.L{background:#14532d;color:#bbf7d0}.S{background:#7f1d1d;color:#fecaca}
+.st{margin:4px 12px;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700}
+.st.act{background:#052e16;border:1px solid var(--gr);color:#bbf7d0}.st.wait{background:#3b2a05;border:1px solid #f59e0b;color:#fde68a}
+.st.ok{background:#0c2f4a;border:1px solid #0284c7;color:#bae6fd}.st.bad{background:#3f0d0d;border:1px solid var(--rd);color:#fecaca}
+canvas{display:block;width:100%;height:300px;background:#0d1119}
+.lv{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;padding:8px 12px;font-size:12.5px;font-variant-numeric:tabular-nums}.lv div{display:flex;justify-content:space-between;border-bottom:1px solid #1e293b;padding:3px 0}.lv span{color:var(--mut)}
+.btns{display:flex;gap:6px;padding:4px 12px 12px}.btns button{flex:1}
+.fil{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.fil button{background:#111827;border:1px solid #334155;color:#cbd5e1;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:700}.fil button.on{background:#14532d;border-color:var(--gr);color:#dcfce7}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:6px 0 12px;font-variant-numeric:tabular-nums}th,td{padding:5px 3px;border-bottom:1px solid #1e293b;text-align:right}th:first-child,td:first-child{text-align:left;white-space:pre-wrap}th{color:#8a9bb0;font-weight:600;font-size:11px}
+.box{background:#111827;border:1px solid #243049;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:13px}.g{color:#86efac}.r{color:#fca5a5}.y{color:#fcd34d}
+h3{font-size:14.5px;margin:12px 0 2px}.hide{display:none}
+.rw{background:var(--card);border:1px solid var(--line);border-left:5px solid #475569;border-radius:0 12px 12px 0;margin:7px 0;overflow:hidden}
+.rw.act{border-left-color:#22c55e}.rw.wait{border-left-color:#f59e0b}.rw.ok{border-left-color:#38bdf8}.rw.bad{border-left-color:#ef4444}
+.rh{display:grid;grid-template-columns:46px minmax(0,1fr) auto 14px;gap:10px;align-items:center;padding:9px 10px;cursor:pointer}
+.sc{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:#1e293b;color:#94a3b8}
+.sc.h{background:#14532d;color:#bbf7d0}.sc.m{background:#3b2a05;color:#fde68a}.sc.l{background:#3f1d1d;color:#fecaca}
+.rn{font-weight:800;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rn .pill{margin-left:6px;vertical-align:2px}.rs{font-size:12px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr{text-align:right;font-variant-numeric:tabular-nums}.rr b{display:block;font-size:15px;color:#fcd34d}.rr span{font-size:10.5px;color:var(--mut)}.rr b.e{color:#94a3b8}
+.cv{color:var(--mut);transition:transform .15s}.rw.open .cv{transform:rotate(180deg)}.rb{border-top:1px solid var(--line)}
+.pos{background:#0d1320;border:1px solid var(--line);border-radius:10px;padding:7px 10px;font-size:12.5px;color:#cbd5e1}.pos input{width:58px;background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:7px;padding:5px 6px;font-size:13px;font-weight:700}
+.mn{display:block;font-size:11.5px;font-weight:700;margin-top:1px}.mn .g{color:#86efac}.mn .r{color:#fca5a5}.lq{margin:4px 12px;border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700;background:#3f0d0d;border:1px solid var(--rd);color:#fecaca}
+.fl{display:flex;align-items:center;gap:8px;margin:6px 0}.fl>span{flex:0 0 58px;color:var(--mut);font-size:11.5px;font-weight:700}
+.fl .fil{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;margin:0;scrollbar-width:none;-webkit-overflow-scrolling:touch;mask-image:linear-gradient(90deg,#000 88%,transparent)}.fl .fil::-webkit-scrollbar{display:none}
+.fl .fil button{flex:0 0 auto;white-space:nowrap;height:32px;padding:0 12px;font-size:12px;display:flex;align-items:center}
+.brg{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mut)}.brg input{flex:1;min-width:0;background:#111827;color:#e5e7eb;border:1px solid #334155;border-radius:7px;padding:6px 8px;font-size:12px}
+.stp{background:#7f1d1d;color:#fecaca;border:1px solid #ef4444;border-radius:10px;font-weight:800;font-size:14px;padding:9px 14px;width:100%;margin-top:6px}
+.star{margin-right:5px}.cmp{margin:4px 12px;border-radius:9px;padding:7px 10px;font-size:12px;line-height:1.4;background:#2a2205;border:1px solid #eab308;color:#fde68a}
+</style></head><body>
+<h1>📶 <b>Escalera</b> de EMAs</h1>
+<div class="mu">Retroceso en tendencia con las EMA más usadas: 200 y 50 marcan la tendencia, 21 la zona de retroceso y 9 el gatillo. Salida mixta: mitad en 1R y el resto con la EMA 21. Binance o BingX.</div>
+<div class="tabs"><button id="tbS" class="on">🔎 Escáner</button><button id="tbT">🧪 Test 2 años</button></div>
+
+<div id="pS">
+<details class="how"><summary>📘 Cómo funciona (EMA 9 · 21 · 50 · 200)</summary><ol>
+<li><b>Tendencia:</b> precio sobre la <b style="color:#f59e0b">EMA 200</b>, la <b style="color:#a855f7">EMA 50</b> sobre la 200 y subiendo.</li>
+<li><b>Retroceso:</b> la <b>EMA 9</b> cruza por debajo de la <b style="color:#3b82f6">EMA 21</b> y el precio toca la zona entre la 21 y la 50, sin cerrar bajo la 50.</li>
+<li><b>Gatillo:</b> una vela cierra <b>sobre la EMA 9 y sobre el máximo de la vela anterior</b> → entrada al cierre.</li>
+<li><b>Stop:</b> bajo el mínimo del retroceso − 0.3 ATR (se descarta si queda a más de 3 ATR).</li>
+<li><b>Salida:</b> mitad en <b>1R</b> y el stop pasa a la entrada; el resto se mantiene mientras cierre sobre la EMA 21, máximo <b>3R</b>.</li></ol>
+<div class="mu" style="margin-top:6px">Venta = el mismo dibujo al revés. ⏳ = el retroceso ya tocó la zona y espera el gatillo; la tarjeta muestra el precio de entrada. Se cancela si cierra bajo la EMA 50 o pasan 30 velas. Las horas son las de tu teléfono.</div></details>
+
+
+
+<div class="row"><select id="mkS"><option value="cripto">🪙 Cripto</option><option value="bolsa">📈 Bolsa de valores (acciones e índices)</option><option value="todo">Todo (cripto + bolsa)</option></select></div>
+<div class="row"><select id="exS"><option value="binance" selected>Binance · futuros USDT</option><option value="bingx">BingX · futuros USDT</option></select>
+<select id="tfS"><option value="15m">15 minutos</option><option value="1h">1 hora</option></select></div>
+<div class="row pos"><span>💵 Margen $</span><input id="mgS" type="number" min="1" step="1" value="15"><span>Apalancamiento</span><input id="lvS" type="number" min="1" max="125" step="1" value="20"><span id="ntS" class="mu"></span></div>
+<div class="row"><select id="npS"><option value="0">Todos los pares</option><option value="30">30 con más volumen</option><option value="80">80 con más volumen</option><option value="150">150 con más volumen</option></select></div>
+<div class="row brg" id="brgRow"><span>🔌 Puente BingX</span><input id="brgS" placeholder="https://tu-puente.workers.dev (opcional)" autocomplete="off"></div>
+<button class="go" id="goS" style="background:#60a5fa;color:#06142b">▶ Escanear ahora</button>
+<button class="stp hide" id="stopS">⏹ Detener escaneo</button>
+<div class="bar"><i id="pbS"></i></div><div class="mu" id="stS"></div>
+<div class="snap" id="snapS">🕘 Todavía no hay escaneos guardados.</div>
+<div class="fl"><span>Ordenar</span><div class="fil" id="ordS"><button data-o="score" class="on">⭐ Puntaje</button><button data-o="rr">R:R</button><button data-o="new">Reciente</button><button data-o="near">Cerca</button></div></div>
+<div class="fl"><span>Mostrar</span><div class="fil" id="filS"><button data-f="all" class="on">Todas</button><button data-f="act">🟢 Activas</button><button data-f="wait">⏳ Esperando gatillo</button><button data-f="end">Fin</button><button data-f="L">Compras</button><button data-f="S">Ventas</button></div></div>
+<div id="outS"></div>
+</div>
+
+<div id="pT" class="hide">
+<div class="mu">Prueba las mismas reglas con velas reales de Binance (2 años): 3 gatillos (cierre sobre EMA 9, cruce 9/21, envolvente) + el cruce dorado 50/200 como referencia, × 3 salidas y 6 filtros. Comisión 0.10 %. Si una vela toca stop y objetivo, se cuenta stop. Se elige con el <b>año 1</b> y se comprueba con el <b>año 2</b>.</div>
+<div class="row"><select id="tfT"><option value="15m">15 minutos (tarda ~20 min)</option><option value="1h">1 hora (tarda ~6 min)</option></select><select id="npT"><option value="30">30 pares (recomendado)</option><option value="20">20 pares (más rápido)</option><option value="40">40 pares</option></select></div>
+<button class="go" id="goT" style="background:#60a5fa;color:#06142b">▶ Iniciar test de EMAs</button>
+<button class="stp hide" id="stopT">⏹ Detener test</button>
+<div class="bar"><i id="pbT"></i></div><div class="mu" id="stT">Deja la pantalla encendida.</div>
+<div id="outT"></div>
+</div>
+
+<script>
+const API='https://fapi.binance.com/fapi/v1/', $=id=>document.getElementById(id), sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TFMS={'15m':9e5,'1h':36e5,'1d':864e5};
+async function J(u){ for(let a=0;a<5;a++){ try{ const r=await fetch(u); if(r.ok) return await r.json(); if(r.status===429||r.status===418) await sleep(5000); }catch(e){} await sleep(700*(a+1)); } throw new Error('sin respuesta de Binance'); }
+const kl=r=>({t:r[0],o:+r[1],h:+r[2],l:+r[3],c:+r[4],v:+r[5]});
+// mercado: cripto, bolsa (acciones e índices) o todo
+const TF_METAL=new Set(['XAU','XAG','XPT','XPD','COPPER','HG','XCU']), TF_ENER=new Set(['CL','BZ','NATGAS','NG','WTI','BRENT','UKOIL','USOIL']),
+  TF_IDX=new Set(['SPX','SPY','QQQ','NDX','NAS100','US500','US30','DIA','IWM','DJI','GLD','SLV','EWJ','EWY','KWEB','FXI','TLT','VIX','ARKK','SOXX','SMH','XLE','XLF']),
+  TF_STOCK=new Set(['TSLA','NVDA','META','GOOGL','GOOG','AAPL','AMZN','MSFT','COIN','MSTR','HOOD','CRCL','CEG','BAC','IBKR','MDT','AMD','NFLX','PLTR','INTC','ORCL','AVGO','UBER','BABA','JPM','GS','V','MA','DIS','SBUX','NKE','PYPL','SHOP','SQ','RIVN','LCID','SNOW','CRM','ADBE','QCOM','MU','ARM','TSM','SMCI','GME','AMC','BRK','WMT','KO','PEP','MCD','XOM','CVX','PFE','LLY','UNH','JNJ','BA','F','GM','T']);
+const isStockBin=s=>{ const sub=[].concat(s.underlyingSubType||[]).join(' '), ut=String(s.underlyingType||''), b=s.baseAsset;
+  return /STOCK|EQUIT|ETF|INDEX/i.test(sub+' '+ut)||TF_STOCK.has(b)||TF_IDX.has(b); };
+const isTradBin=s=>{ const sub=[].concat(s.underlyingSubType||[]).join(' '); return /TRAD/i.test(String(s.contractType||''))||/TRAD|STOCK|EQUIT|COMMOD|METAL|ENERG|ETF/i.test(sub)||/EQUIT|STOCK|COMMOD|TRAD/i.test(String(s.underlyingType||''))||TF_METAL.has(s.baseAsset)||TF_ENER.has(s.baseAsset)||TF_IDX.has(s.baseAsset)||TF_STOCK.has(s.baseAsset); };
+const MK=()=>($('mkS')&&$('mkS').value)||'cripto';
+async function universe(n){
+  const [info,tick]=await Promise.all([J(API+'exchangeInfo'),J(API+'ticker/24hr')]);
+  const vol=new Map(tick.map(t=>[t.symbol,+t.quoteVolume])), STB=new Set(['USDC','FDUSD','TUSD','BUSD','USDP','DAI','EUR','USDE']), mk=MK();
+  return info.symbols.filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&!STB.has(s.baseAsset)&&(
+      mk==='bolsa'?isStockBin(s): mk==='todo'?(s.contractType==='PERPETUAL'||isTradBin(s)) : (s.contractType==='PERPETUAL'&&!isTradBin(s))))
+    .map(s=>s.symbol).sort((a,b)=>(vol.get(b)||0)-(vol.get(a)||0)).slice(0,n); }
+const bxStock=sym=>/^NCS[KI]/.test(sym), bxTrad=sym=>/^NC[A-Z]{2}/.test(sym);
+// nombre corto: TSLAUSDT → TSLA · NCSKTSLA2USD-USDT → TSLA
+const nm=sym=>{ const m=String(sym).match(/^NC[A-Z]{2}([A-Z0-9.]+?)2?USD-USDT$/); return m?m[1]:String(sym).replace(/-?USDT$/,''); };
+
+/* ========= Exchanges ========= */
+const BX='https://open-api.bingx.com';
+// BingX no deja leer sus datos directo desde el navegador: si falla, se usa un puente público (solo datos de mercado, sin claves)
+let BRIDGE=''; try{ BRIDGE=localStorage.getItem('bx_bridge')||''; }catch(e){}
+const PUB=[u=>u, u=>'https://corsproxy.io/?url='+encodeURIComponent(u), u=>'https://api.codetabs.com/v1/proxy?quest='+encodeURIComponent(u), u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
+let BXR=PUB; const setRoutes=()=>{ BXR=BRIDGE?[u=>BRIDGE.replace(/\/+$/,'')+u.slice(BX.length),...PUB]:PUB; };
+setRoutes(); let bxR=0;
+async function BXJ(path){ let last;
+  for(let a=0;a<BXR.length+3;a++){ const used=bxR, u=BXR[used](BX+path);
+    try{ const r=await fetch(u,{cache:'no-store'});
+      if(r.ok){ const j=await r.json(); if(j&&(j.code===0||j.code==='0')) return j.data; last=new Error('BingX: '+(j&&j.msg||'respuesta rara'));
+        if(j&&(j.code===100410||/frequ|limit/i.test(j.msg||''))){ await sleep(3000); continue; } }
+      else if(r.status===429){ await sleep(4000); continue; }
+      else last=new Error('BingX respondió '+r.status); }
+    catch(e){ last=new Error(BRIDGE?'No se pudo conectar con BingX ni con tu puente (revisa la dirección)':'BingX bloquea la conexión desde el navegador y los puentes públicos no respondieron. Pon tu puente propio (abajo de BingX)'); }
+    if(bxR===used) bxR=(used+1)%BXR.length;   // probar la siguiente ruta (sin saltarse rutas si fallan dos a la vez)
+    await sleep(400); }
+  throw last||new Error('sin respuesta de BingX'); }
+const bxVia=()=>{ const k=bxR-(BRIDGE?1:0); return k<0?' (por tu puente)':k>0?' (por puente público)':''; };
+const EXC={
+  binance:{name:'Binance',gap:60, universe:n=>universe(n),
+    k:async(s,tf)=>(await J(`${API}klines?symbol=${s}&interval=${tf}&limit=1000`)).map(kl)},
+  bingx:{name:'BingX',gap:150,
+    universe:async n=>{ const [ct,tk]=await Promise.all([BXJ('/openApi/swap/v2/quote/contracts'),BXJ('/openApi/swap/v2/quote/ticker')]);
+      const vol=new Map((tk||[]).map(t=>[t.symbol,+(t.quoteVolume||0)]));
+      const mk=MK(); return (ct||[]).filter(c=>/-USDT$/.test(c.symbol)&&(c.status==null||+c.status===1)&&String(c.apiStateOpen)!=='false'&&(mk==='bolsa'?bxStock(c.symbol):mk==='todo'?true:!bxTrad(c.symbol)))
+        .map(c=>c.symbol).sort((a,b)=>(vol.get(b)||0)-(vol.get(a)||0)).slice(0,n); },
+    k:async(s,tf)=>{ const d=await BXJ(`/openApi/swap/v3/quote/klines?symbol=${s}&interval=${tf}&limit=1000`);
+      const K=(d||[]).map(x=>Array.isArray(x)?{t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}:{t:+x.time,o:+x.open,h:+x.high,l:+x.low,c:+x.close,v:+x.volume})
+        .filter(k=>k.t>0&&k.h>0).sort((a,b)=>a.t-b.t); const seen=new Set(); return K.filter(k=>!seen.has(k.t)&&seen.add(k.t)); } }
+};
+
+/* ========= Motor "Escalera de EMAs" 9 · 21 · 50 · 200 (todo se calcula como COMPRA; la venta usa las velas espejadas) ========= */
+const mir=K=>K.map(k=>({t:k.t,o:-k.o,h:-k.l,l:-k.h,c:-k.c,v:k.v}));
+function atr(X,p=14){ const o=new Array(X.length).fill(NaN); let s=0; for(let i=1;i<X.length;i++){ const tr=Math.max(X[i].h-X[i].l,Math.abs(X[i].h-X[i-1].c),Math.abs(X[i].l-X[i-1].c));
+  if(i<=p){ s+=tr; if(i===p) o[i]=s/p; } else o[i]=(o[i-1]*(p-1)+tr)/p; } return o; }
+function ema(X,p){ const k=2/(p+1), o=[]; let e=X[0].c; X.forEach((x,i)=>{ e=i?x.c*k+e*(1-k):x.c; o.push(e); }); return o; }
+function emas(X){ return {A:atr(X),E9:ema(X,9),E21:ema(X,21),E50:ema(X,50),E200:ema(X,200)}; }
+const PULLMAX=30, FEE=0.10;
+const trendOK=(X,M,t)=>X[t].c>M.E200[t]&&M.E50[t]>M.E200[t]&&M.E50[t]>M.E50[t-10];
+// recorre las velas y devuelve cada señal (gatillo) con su retroceso. trig: 'T1' cierre sobre EMA9 y máximo previo · 'T2' cruce 9/21 · 'T3' envolvente · 'GC' cruce dorado 50/200
+function signals(X,M,trig,last,live){
+  const out=[]; let st=0, ps=-1, pl=Infinity, touched=false, deep=false;
+  for(let t=210;t<=last;t++){ const k=X[t], a=M.A[t]; if(!(a>0)) continue;
+    if(trig==='GC'){ if(M.E50[t]>M.E200[t]&&M.E50[t-1]<=M.E200[t-1]){ let lo=Infinity; for(let j=t-20;j<=t;j++) lo=Math.min(lo,X[j].l); out.push({t,ps:t-20,pl:lo,deep:false,len:20}); } continue; }
+    if(st===0){ if(trendOK(X,M,t)&&M.E9[t]<M.E21[t]&&M.E9[t-1]>=M.E21[t-1]){ st=1; ps=t; pl=k.l; touched=k.l<=M.E21[t]; deep=k.l<=M.E50[t]; } continue; }
+    // retroceso en curso
+    pl=Math.min(pl,k.l); if(k.l<=M.E21[t]) touched=true; if(k.l<=M.E50[t]) deep=true;
+    if(k.c<M.E50[t]||X[t].c<M.E200[t]||t-ps>PULLMAX){ st=0; continue; }        // se rompió la EMA 50 / la tendencia, o tardó demasiado
+    let fire=false;
+    if(touched&&trendOK(X,M,t)){
+      if(trig==='T1') fire=k.c>M.E9[t]&&k.c>X[t-1].h;
+      else if(trig==='T2') fire=M.E9[t]>M.E21[t]&&M.E9[t-1]<=M.E21[t-1];
+      else if(trig==='T3') fire=k.c>k.o&&X[t-1].c<X[t-1].o&&k.c>=X[t-1].o&&k.o<=X[t-1].c&&k.c>M.E9[t]; }
+    if(fire){ out.push({t,ps,pl,deep,len:t-ps}); st=0; }
+    else if(live&&t===last) out.push({t,ps,pl,deep,len:t-ps,pending:true,touched}); }
+  return out; }
+function tradeOf(X,M,s){ const a=M.A[s.t], e=X[s.t].c, stop=s.pl-0.3*a, risk=e-stop; if(!(risk>=0.3*a)||risk>3*a) return null; return {e,stop,risk,a}; }
+// salidas: X1 TP fijo 2R · X2 mitad en 1R + stop a entrada + resto hasta cierre bajo EMA21 o 3R · X3 solo salir con cierre bajo EMA21 (o stop)
+function exitOf(X,M,tr,t0,mode,cap){ const {e,stop,risk}=tr, N=Math.min(X.length-1,t0+cap), R=p=>(p-e)/risk; let st=stop, half=false, acc=0;
+  for(let i=t0+1;i<=N;i++){ const k=X[i];
+    if(k.l<=st){ const r=(half?acc+0.5*R(st):R(st)); return {r,ex:i,how:st>=e?'be':'stop'}; }
+    if(mode==='X1'){ if(k.h>=e+2*risk) return {r:2,ex:i,how:'tp'}; continue; }
+    if(mode==='X2'){ if(!half&&k.h>=e+risk){ half=true; acc=0.5; st=Math.max(st,e); }
+      if(k.h>=e+3*risk) return {r:(half?acc+1.5:3),ex:i,how:'tp'};
+      if(half&&k.c<M.E21[i]) return {r:acc+0.5*R(k.c),ex:i,how:'ema'}; continue; }
+    if(mode==='X3'){ if(k.c<M.E21[i]) return {r:R(k.c),ex:i,how:k.c>e?'ema':'stop'}; } }
+  const r=half?acc+0.5*R(X[N].c):R(X[N].c); return {r,ex:N,how:N>=X.length-1?'open':'time'}; }
+
+/* ========= Escáner ========= */
+const SC={cards:[],f:'all',o:'score',ts:0,exNow:'Binance',tf:'15m'};
+const fmt=p=>{ p=Math.abs(p); return p>=1000?p.toFixed(1):p>=10?p.toFixed(2):p>=1?p.toFixed(3):p>=0.01?p.toFixed(5):p.toPrecision(4); };
+const hm=t=>new Date(t).toLocaleString('es',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const dt=t=>new Date(t).toLocaleString('es',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+function liveCards(sym,K,tf){
+  const out=[], ms=TFMS[tf], cap=200, exn=SC.exNow+(MK()==='bolsa'?' · Bolsa':'');
+  for(const dir of ['L','S']){
+    const X=dir==='L'?K:mir(K), M=emas(X), sg=dir==='L'?1:-1, N=X.length-1, Nc=N-1, px=X[N].c;
+    const S=signals(X,M,'T1',Nc,true); if(!S.length) continue;
+    let got=null;
+    for(let q=S.length-1;q>=0&&!got;q--){ const s=S[q];
+      if(s.pending){ if(!s.touched) continue; const a=M.A[Nc], lvl=Math.max(M.E9[Nc],X[Nc].h), stop=s.pl-0.3*a, risk=lvl-stop; if(!(risk>=0.3*a)||risk>3*a) continue;
+        got={s,form:true,e:lvl,stop,risk,a}; break; }
+      if(N-s.t>cap) break; const tr=tradeOf(X,M,s); if(!tr) continue; const L=exitOf(X,M,tr,s.t,'X2',cap);
+      if(L.how!=='open'&&N-L.ex>16) break; got={s,tr,L}; }
+    if(!got) continue; const s=got.s;
+    let e,stop,risk,en=null,st,cls,dist=0;
+    if(got.form){ e=got.e; stop=got.stop; risk=got.risk; dist=(e-px)/got.a; st=`⏳ Retroceso a la EMA ${s.deep?'50':'21'} · gatillo si cierra sobre ${fmt(sg*e)} (${dist.toFixed(1)} ATR)`; cls='wait'; }
+    else { const tr=got.tr, L=got.L; e=tr.e; stop=tr.stop; risk=tr.risk; en={e:sg*e,stop:sg*stop,rr:2,t:K[s.t].t};
+      const R=(px-e)/risk; if(L.how==='tp'){ st='✅ Llegó a 3R'; cls='ok'; } else if(L.how==='stop'){ st='❌ Tocó el stop'; cls='bad'; } else if(L.how==='be'){ st='🟰 Salió en la entrada (después de 1R)'; cls='ok'; }
+      else if(L.how==='ema'){ st=`✅ Salió con el cierre bajo la EMA 21 · ${L.r>=0?'+':''}${L.r.toFixed(2)} R`; cls=L.r>0?'ok':'bad'; }
+      else { st=`🟢 En curso · va ${R>=0?'+':''}${R.toFixed(2)} R${(X.slice(s.t+1).some(k=>k.h>=e+risk))?' · ya cobró la mitad en 1R':''}`; cls='act'; } }
+    const a0=Math.max(0,N-110), sl=arr=>arr.slice(a0).map(v=>sg*v);
+    out.push({sym,ex:exn,tf,dir,st,cls,shape:s.deep?'Retroceso a la EMA 50':'Retroceso a la EMA 21',px:sg*px,top:sg*e,stop:sg*stop,obj:sg*(e+2*risk),tp1:sg*(e+risk),tp3:sg*(e+3*risk),
+      bars:K.slice(a0).map(k=>[k.t,k.o,k.h,k.l,k.c]),e9:sl(M.E9),e21:sl(M.E21),e50:sl(M.E50),e200:sl(M.E200),psT:K[s.ps].t,
+      dist,len:s.len,deep:s.deep,endT:K[s.ps].t+PULLMAX*ms,holdT:en?en.t+cap*ms:0,en,ord:{act:0,wait:1,ok:2,bad:3}[cls]});
+  }
+  return out; }
+function drawCard(cv,c,big){
+  const dpr=big?2:(window.devicePixelRatio||1), W=big?900:cv.clientWidth, Hh=big?520:cv.clientHeight; cv.width=W*dpr; cv.height=Hh*dpr;
+  const g=cv.getContext('2d'); g.scale(dpr,dpr); g.fillStyle='#0d1119'; g.fillRect(0,0,W,Hh);
+  const n0=Math.max(0,c.bars.length-80), B=c.bars.slice(n0), E=k=>c[k].slice(n0), padR=78, top=big?54:14, bot=22, cw=(W-padR-8)/B.length;
+  const lv=[c.obj,c.top,c.stop,c.tp3];
+  let hi=Math.max(...B.map(b=>b[2]),...lv,...E('e21'),...E('e50')), lo=Math.min(...B.map(b=>b[3]),...lv,...E('e21'),...E('e50')); const pd=(hi-lo)*0.06; hi+=pd; lo-=pd;
+  const y=p=>top+(hi-p)/(hi-lo)*(Hh-top-bot), x=i=>6+i*cw+cw/2, x1=W-padR;
+  const zs=B.findIndex(b=>b[0]>=c.psT); if(zs>=0){ g.fillStyle='rgba(56,189,248,.07)'; g.fillRect(x(zs)-cw/2,top,x1-(x(zs)-cw/2),Hh-top-bot); }
+  B.forEach((b,i)=>{ const up=b[4]>=b[1]; g.strokeStyle=g.fillStyle=up?'#34d399':'#ef4444'; g.beginPath(); g.moveTo(x(i),y(b[2])); g.lineTo(x(i),y(b[3])); g.stroke();
+    const yo=y(b[1]), yc=y(b[4]); g.fillRect(x(i)-Math.max(1,cw*0.35),Math.min(yo,yc),Math.max(2,cw*0.7),Math.max(1,Math.abs(yc-yo))); });
+  [['e200','#f59e0b',2],['e50','#a855f7',1.8],['e21','#3b82f6',1.8],['e9','#e5e7eb',1.2]].forEach(([k,col,w])=>{ const a=E(k); g.strokeStyle=col; g.lineWidth=w; g.beginPath(); a.forEach((v,i)=>i?g.lineTo(x(i),y(v)):g.moveTo(x(i),y(v))); g.stroke(); });
+  g.lineWidth=1; g.font='bold '+(big?11:9)+'px system-ui'; [['EMA 9','#e5e7eb'],['21','#3b82f6'],['50','#a855f7'],['200','#f59e0b']].forEach(([t,col],i)=>{ g.fillStyle=col; g.fillText(t,6+i*(big?54:38)+(i?14:0),top+10); });
+  const tags=[], th=big?18:15;
+  const line=(p,col,dash,lab)=>{ const yy=y(p); g.strokeStyle=col; g.lineWidth=1.3; g.setLineDash(dash); g.beginPath(); g.moveTo(zs>=0?x(zs):6,yy); g.lineTo(x1,yy); g.stroke(); g.setLineDash([]); g.lineWidth=1; tags.push({yy,y0:yy,col,txt:lab+' '+fmt(p)}); };
+  line(c.tp3,'#16a34a',[3,4],'3R'); line(c.obj,'#22c55e',[7,4],'🎯2R'); line(c.tp1,'#86efac',[2,3],'1R'); line(c.top,'#e5e7eb',[],c.en?'E':'Gat'); line(c.stop,'#ef4444',[],'SL');
+  tags.sort((a,b)=>a.yy-b.yy); for(let i=1;i<tags.length;i++) if(tags[i].yy-tags[i-1].yy<th) tags[i].yy=tags[i-1].yy+th;
+  const over=tags.length?tags[tags.length-1].yy-(Hh-bot+6):0; if(over>0) tags.forEach(t=>t.yy-=over);
+  for(let i=tags.length-2;i>=0;i--) if(tags[i+1].yy-tags[i].yy<th) tags[i].yy=tags[i+1].yy-th;
+  tags.forEach(t=>{ g.strokeStyle=t.col; g.beginPath(); g.moveTo(x1-4,t.y0); g.lineTo(x1+2,t.yy); g.stroke();
+    g.fillStyle=t.col; g.fillRect(x1+2,t.yy-th/2+1,padR-4,th-2); g.fillStyle='#0b0e14'; g.font='bold '+(big?12:10)+'px system-ui'; g.fillText(t.txt,x1+5,t.yy+4); });
+  if(big){ g.fillStyle='#e5e7eb'; g.font='bold 20px system-ui'; g.fillText(`${nm(c.sym)} · ${c.dir==='L'?'COMPRA':'VENTA'} · Escalera de EMAs ${c.tf}`,12,24);
+    const m=money(c); g.font='13px system-ui'; g.fillStyle='#8a9bb0'; g.fillText(c.st.replace(/^[^\wÁ-ú]+/,'')+'   ·   '+dt(Date.now()),12,44);
+    g.font='bold 14px system-ui'; g.fillStyle='#86efac'; g.fillText(`TP 2R +$${m.win.toFixed(2)}`,W-padR-280,24); g.fillStyle='#fca5a5'; g.fillText(`SL −$${m.loss.toFixed(2)}`,W-padR-150,24); g.fillStyle='#8a9bb0'; g.font='12px system-ui'; g.fillText(`$${m.mg} × ${m.lv} desde la entrada`,W-padR-280,42); }
+}
+const rrPlan=c=>2;
+function cardHTML(c,i){ const e=c.en, m=money(c), w1=m.nt*Math.abs(c.tp1-c.top)/Math.abs(c.top), w3=m.nt*Math.abs(c.tp3-c.top)/Math.abs(c.top);
+  return `<div class="ch"><span class="pill ${c.dir}">${c.dir==='L'?'COMPRA':'VENTA'}</span><span class="sym">${nm(c.sym)}<small>/USDT · ${c.ex||''} · EMAs ${c.tf}</small></span></div>
+  <div class="st ${c.cls}">${c.st}</div><canvas data-i="${i}"></canvas>
+  <div class="lv"><div style="grid-column:1/-1"><span>Retroceso</span><b class="y">${c.shape} · ${c.len} velas</b></div>
+  <div><span>${e?'Entrada':'Gatillo (entrada)'}</span><b>${fmt(c.top)}</b></div><div><span>Stop</span><b class="r">${fmt(c.stop)}</b></div>
+  <div><span>TP1 · 1R (½)</span><b class="g">${fmt(c.tp1)}</b></div><div><span>🎯 2R</span><b class="g">${fmt(c.obj)}</b></div>
+  <div><span>Máx. 3R</span><b class="g">${fmt(c.tp3)}</b></div><div><span>Precio</span><b>${fmt(c.px)}</b></div>
+  ${e?`<div><span>Entró</span><b>${hm(e.t)}</b></div><div><span>Salida</span><b>cierre bajo EMA 21</b></div>`:`<div><span>Retroceso vence</span><b>${hm(c.endT)}</b></div><div><span>Cancela si</span><b>cierra bajo EMA 50</b></div>`}
+  <div><span>💵 En 1R / 2R / 3R</span><b class="g">+$${w1.toFixed(2)} / +$${m.win.toFixed(2)} / +$${w3.toFixed(2)}</b></div><div><span>💵 Pérdida en SL</span><b class="r">−$${m.loss.toFixed(2)}</b></div>
+  <div><span>Movimiento a 2R</span><b class="g">${m.pw.toFixed(2)} %</b></div><div><span>Movimiento a SL</span><b class="r">${m.pl.toFixed(2)} %</b></div>
+  <div style="grid-column:1/-1"><span>Posición desde la ${e?'entrada':'entrada (gatillo)'}</span><b>$${m.mg} × ${m.lv} = $${m.nt.toFixed(0)} · comisión ≈ $${m.fee.toFixed(2)}</b></div></div>
+  ${m.liq?`<div class="lq">⚠ El stop está a ${m.pl.toFixed(2)} %: con ${m.lv}x te liquidan antes (≈ ${(100/m.lv).toFixed(1)} %). <b>Usa máximo ${Math.max(1,Math.floor(90/m.pl))}x</b> para que el stop quepa sin liquidarte.</div>`:''}
+  <div class="btns"><button class="sec" data-cp="${i}">📋 Copiar</button><button class="sec" data-dl="${i}">⬇ Imagen</button></div>`; }
+// dinero: siempre medido desde la Entrada 1 (TP y SL), con margen × apalancamiento
+const POS={mg:15,lv:20}; try{ Object.assign(POS,JSON.parse(localStorage.getItem('emas_pos')||'{}')); }catch(e){}
+function money(c){ const mg=POS.mg, lv=POS.lv, nt=mg*lv, e1=Math.abs(c.top), pw=Math.abs(c.obj-c.top)/e1*100, pl=Math.abs(c.top-c.stop)/e1*100;
+  return {mg,lv,nt,pw,pl,win:nt*pw/100,loss:nt*pl/100,fee:nt*FEE/100,liq:pl>=100/lv*0.9}; }
+const comp=c=>false;
+function curR(c){ const e=c.en; return e?(c.px-e.e)/(e.e-e.stop):null; }
+function hLeft(c){ return Math.max(0,((c.en?c.holdT:c.endT)-(SC.ts||Date.now()))/36e5); }
+const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function score(c){
+  if(c.cls==='ok'||c.cls==='bad') return null;
+  if(c.cls==='act'){ const R=curR(c); let s=55+25*(1-cl(R,0,1))+10*(c.deep?0:1)+10*cl(hLeft(c),0,12)/12; if(R<-0.4) s-=40*Math.min(1,(-R-0.4)/0.4+0.5); return Math.round(cl(s,1,100)); }
+  return Math.round(cl(15+30*(1-cl(c.dist/1.5,0,1))+10*(c.deep?0:1)+5*cl(hLeft(c),0,8)/8,1,60)); }
+function sortKey(c){ const o=SC.o||'score', end=(c.cls==='ok'||c.cls==='bad');
+  if(o==='score') return end?-1:score(c);
+  if(o==='rr') return end?-1:money(c).win;
+  if(o==='new') return c.en?c.en.t:c.psT;
+  if(o==='near'){ if(c.cls==='wait') return 100-Math.abs(c.dist); if(c.cls==='act') return 50-Math.abs(curR(c)); return -1; } }
+function rowSub(c){ const h=hLeft(c), hl=h>=1?`${Math.floor(h)} h`:h>0?`${Math.round(h*60)} min`:'vencido';
+  if(c.cls==='act'){ const R=curR(c); return `${c.shape} · va ${R>=0?'+':''}${R.toFixed(2)} R · ⏱ ${hl}`; }
+  if(c.cls==='wait') return `${c.shape} · gatillo a ${c.dist.toFixed(1)} ATR · ⏱ ${hl}`;
+  return c.st.replace(/^\S+ /,''); }
+function rowHTML(c,i){ const s=score(c), k=s==null?'':s>=70?'h':s>=45?'m':'l', m=money(c);
+  return `<div class="rh"><div class="sc ${k}">${s==null?(c.cls==='ok'?'✓':'✕'):s}</div>
+  <div style="min-width:0"><div class="rn">${nm(c.sym)}<span class="pill ${c.dir}">${c.dir==='L'?'COMPRA':'VENTA'}</span></div><div class="rs">${rowSub(c)}</div></div>
+  <div class="rr"><b>1:2</b><span class="mn"><span class="g">+$${m.win.toFixed(2)}</span> / <span class="r">−$${m.loss.toFixed(2)}</span></span></div><div class="cv">▾</div></div><div class="rb hide"></div>`; }
+function bindCard(el,c,i){
+  el.querySelector('[data-cp]').onclick=e=>{ e.stopPropagation(); const b=e.currentTarget, m=money(c);
+    const t=`📶 Escalera de EMAs ${c.tf} · ${c.ex||''} · ${nm(c.sym)} · ${c.dir==='L'?'COMPRA':'VENTA'}\n${c.st}\n${c.en?'Entrada':'Entrada si cierra sobre'} ${fmt(c.top)} · Stop ${fmt(c.stop)}\nTP1 1R ${fmt(c.tp1)} (½, stop a entrada) · 2R ${fmt(c.obj)} · máx. 3R ${fmt(c.tp3)} · resto sale con cierre bajo la EMA 21\n💵 $${m.mg} × ${m.lv}: 2R +$${m.win.toFixed(2)} · SL −$${m.loss.toFixed(2)}\n${dt(Date.now())}`;
+    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{ b.textContent='✅ Copiado'; setTimeout(()=>b.textContent='📋 Copiar',1500); }).catch(()=>prompt('Copia:',t)); };
+  el.querySelector('[data-dl]').onclick=e=>{ e.stopPropagation(); const cv=document.createElement('canvas'); cv.style.width='900px'; drawCard(cv,c,true);
+    const d=new Date(), p=n=>String(n).padStart(2,'0'), name=`EMAS_${nm(c.sym)}_${c.dir==='L'?'COMPRA':'VENTA'}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}.png`;
+    cv.toBlob(bl=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }); }; }
+function render(){
+  const box=$('outS'); box.querySelectorAll('canvas').forEach(c=>{ c.width=1; c.height=1; }); box.innerHTML='';
+  const f=SC.f, L=SC.cards.filter(c=>f==='all'||(f==='end'?(c.cls==='ok'||c.cls==='bad'):f==='L'||f==='S'?c.dir===f:c.cls===f))
+    .sort((a,b)=>sortKey(b)-sortKey(a)||(a.ord-b.ord));
+  if(!L.length){ box.innerHTML=`<div class="mu" style="padding:14px 4px">${SC.ts?'No hay señales de EMAs en este filtro ahora mismo.':''}</div>`; return; }
+  const frag=document.createDocumentFragment();
+  L.forEach(c=>{ const i=SC.cards.indexOf(c), el=document.createElement('div'); el.className='rw '+c.cls; el.innerHTML=rowHTML(c,i);
+    el.querySelector('.rh').onclick=()=>{ const body=el.querySelector('.rb'), open=!el.classList.contains('open');
+      el.classList.toggle('open',open); body.classList.toggle('hide',!open);
+      if(open){ body.innerHTML=cardHTML(c,i).replace(/^<div class="ch">[\s\S]*?<\/div>\s*/,''); bindCard(body,c,i); drawCard(body.querySelector('canvas'),c); }
+      else { const cv=body.querySelector('canvas'); if(cv){ cv.width=1; cv.height=1; } body.innerHTML=''; } };
+    frag.appendChild(el); });
+  box.appendChild(frag);
+}
+function snapInfo(){ $('snapS').innerHTML=SC.ts?`🕘 Último escaneo: <b>${dt(SC.ts)}</b> · ${SC.ex||''} · ${SC.tf||''} · ${SC.n} pares · ${SC.cards.filter(c=>c.cls==='act').length} activas · ${SC.cards.filter(c=>c.cls==='wait').length} esperando gatillo`:'🕘 Todavía no hay escaneos guardados. Toca ▶ Escanear ahora.'; }
+const STOP={s:false,t:false};
+$('stopS').onclick=()=>{ STOP.s=true; $('stopS').textContent='⏹ Deteniendo…'; setTimeout(()=>$('stopS').textContent='⏹ Detener escaneo',1500); };
+$('stopT').onclick=()=>{ STOP.t=true; $('stopT').textContent='⏹ Deteniendo… (termina el par actual)'; setTimeout(()=>$('stopT').textContent='⏹ Detener test',4000); };
+$('ordS').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; SC.o=b.dataset.o; [...$('ordS').children].forEach(x=>x.classList.toggle('on',x===b)); render(); };
+$('filS').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; SC.f=b.dataset.f; [...$('filS').children].forEach(x=>x.classList.toggle('on',x===b)); render(); };
+$('goS').onclick=async()=>{
+  $('goS').disabled=true; const ts=Date.now(), cards=[], tf=$('tfS').value;
+  const X=EXC[$('exS').value]; let fails=0; SC.exNow=X.name;
+  try{ $('stS').textContent=`Leyendo todos los pares de ${X.name}${X.name==='BingX'?bxVia():''}…`; const U=await X.universe(+$('npS').value||9999);
+    STOP.s=false; $('stopS').classList.remove('hide'); let done=0;
+    for(let i=0;i<U.length;i++){ if(STOP.s) break; $('stS').textContent=`${U[i]} (${i+1}/${U.length})…`; $('pbS').style.width=((i+1)/U.length*100)+'%';
+      try{ const K=await X.k(U[i],tf); if(K.length>200) cards.push(...liveCards(U[i],K,tf)); fails=0; }catch(e){ if(++fails>=8) throw new Error(`${X.name} dejó de responder`); }
+      if(i%15===14){ SC.cards=cards.slice(); render(); } done=i+1; await sleep(X.gap); }
+    SC.cards=cards; SC.ts=ts; SC.n=done; SC.ex=X.name+(MK()==='bolsa'?' · Bolsa':MK()==='todo'?' · Todo':''); SC.tf=tf;
+    try{ localStorage.setItem('emas_last',JSON.stringify({ts,n:U.length,ex:X.name,tf,cards})); }catch(e){ try{ localStorage.removeItem('emas_last'); }catch(_){} }   // solo se guarda el último escaneo
+    $('stS').textContent=`✅ Listo · ${cards.length} señales en ${done} pares de ${X.name}${X.name==='BingX'?bxVia():''} (${tf}).`;
+    if(STOP.s) $('stS').textContent=`⏹ Detenido · revisaste ${done} de ${U.length} pares · `+$('stS').textContent.replace('✅ Listo · ','');
+  }catch(e){ $('stS').textContent='❌ '+(e.message||e)+' · Ábrelo desde tu página de GitHub. Si sigue, prueba con Binance.'; if(cards.length){ SC.cards=cards; } }
+  $('goS').disabled=false; $('stopS').classList.add('hide'); STOP.s=false; snapInfo(); render(); };
+try{ const s=JSON.parse(localStorage.getItem('emas_last')||'null'); if(s){ SC.cards=s.cards; SC.ts=s.ts; SC.n=s.n; SC.ex=s.ex; SC.tf=s.tf; $('stS').textContent='Mostrando el último escaneo guardado · toca ▶ Escanear ahora para actualizar.'; } }catch(e){}
+$('brgS').value=BRIDGE; $('brgS').onchange=()=>{ BRIDGE=$('brgS').value.trim(); if(BRIDGE&&!/^https:\/\//.test(BRIDGE)) BRIDGE='https://'+BRIDGE; $('brgS').value=BRIDGE; try{ localStorage.setItem('bx_bridge',BRIDGE); }catch(e){} setRoutes(); bxR=0; };
+const brgVis=()=>{ $('brgRow').style.display=$('exS').value==='bingx'?'flex':'none'; }; $('exS').addEventListener('change',brgVis); brgVis();
+const posUI=()=>{ $('mgS').value=POS.mg; $('lvS').value=POS.lv; $('ntS').textContent=`= $${(POS.mg*POS.lv).toFixed(0)} de posición`; };
+['mgS','lvS'].forEach(id=>$(id).oninput=()=>{ const mg=+$('mgS').value, lv=+$('lvS').value; if(mg>0) POS.mg=mg; if(lv>=1&&lv<=125) POS.lv=Math.round(lv);
+  $('ntS').textContent=`= $${(POS.mg*POS.lv).toFixed(0)} de posición`; try{ localStorage.setItem('emas_pos',JSON.stringify(POS)); }catch(e){} render(); });
+posUI();
+snapInfo(); render();
+$('tbS').onclick=()=>{ $('pS').classList.remove('hide'); $('pT').classList.add('hide'); $('tbS').classList.add('on'); $('tbT').classList.remove('on'); render(); };
+$('tbT').onclick=()=>{ $('pT').classList.remove('hide'); $('pS').classList.add('hide'); $('tbT').classList.add('on'); $('tbS').classList.remove('on'); };
+
+/* ========= Test 2 años ========= */
+async function hist(sym,tf,start,end,base){ let out=[], e=end; const LIM=base?1000:1500;
+  for(let g=0;g<90;g++){ if(STOP.t) break; const k=(await J(`${base||API}klines?symbol=${sym}&interval=${tf}&limit=${LIM}&endTime=${e}`)).map(kl); if(!k.length) break;
+    out=k.concat(out); e=k[0].t-1; if(k.length<LIM||k[0].t<=start) break; await sleep(110); }
+  const seen=new Set(), now=Date.now(), ms=TFMS[tf]; return out.filter(k=>{ if(seen.has(k.t)) return false; seen.add(k.t); return k.t>=start&&k.t+ms<=now; }); }
+let REG=null;
+async function loadReg(start){ let D=[]; try{ D=await hist('BTCUSDT','1d',start-420*864e5,Date.now(),'https://api.binance.com/api/v3/'); }catch(e){}
+  if(!D.length||D[0].t>start-300*864e5) D=await hist('BTCUSDT','1d',start-420*864e5,Date.now());
+  const s200=[]; let s=0; D.forEach((k,i)=>{ s+=k.c; if(i>=200) s-=D[i-200].c; s200.push(i>=199?s/200:null); }); REG={D,s200}; }
+function regAt(T){ if(!REG) return 'tra'; const D=REG.D,S=REG.s200; let lo=0,hi=D.length-1,j=-1; while(lo<=hi){ const m=(lo+hi)>>1; if(D[m].t+864e5<=T){ j=m; lo=m+1; } else hi=m-1; }
+  if(j<219||S[j]==null||S[j-20]==null) return 'tra'; const up=D[j].c>S[j], sl=S[j]-S[j-20]; return up&&sl>0?'alc':!up&&sl<0?'baj':'tra'; }
+const NYH=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',hour12:false});
+const nyH=T=>+NYH.format(new Date(T))%24;
+const SIG=[]; let MID=0, INFO='';
+const TRIGS=[['T1','Cierre sobre EMA 9 y máximo previo'],['T2','Cruce de EMA 9 sobre EMA 21'],['T3','Vela envolvente'],['GC','Cruce dorado 50/200 (referencia)']];
+const EXS=[['X1','TP fijo 2R'],['X2','½ en 1R + resto con EMA 21 (máx. 3R)'],['X3','Solo salir con cierre bajo EMA 21']];
+const EX=[]; TRIGS.forEach(([m,mn])=>EXS.forEach(([x,xn])=>EX.push([m+x,mn+' · '+xn])));
+function testPair(sym,K,dir,cap){
+  const X=dir==='long'?K:mir(K), M=emas(X), V=X.map(k=>k.v), N=X.length-2;
+  for(const [tg] of TRIGS){ let busy=-1;
+    for(const s of signals(X,M,tg,N,false)){ if(s.t<=busy) continue; const tr=tradeOf(X,M,s); if(!tr) continue; const x={}; let ex=s.t;
+      for(const [m] of EXS){ const L=exitOf(X,M,tr,s.t,m,cap); ex=Math.max(ex,L.ex); x[tg+m]=L.r-FEE/100*Math.abs(tr.e)/tr.risk; }
+      busy=ex; const t=s.t, reg=regAt(X[t].t), h=nyH(X[t].t); let av=0; for(let z=t-20;z<t;z++) av+=V[z]; av/=20;
+      SIG.push({ts:X[t].t,sym,dir,tg,x,
+        reg:dir==='long'?reg==='alc':reg==='baj',
+        deep:s.deep,                               // el retroceso llegó a la EMA 50
+        fast:s.len<=8,                             // retroceso corto (≤ 8 velas)
+        vol:V[t]>=1.5*av,                          // volumen del gatillo ≥ 1.5×
+        strong:M.E50[t]-M.E50[t-20]>=2*M.A[t],     // EMA 50 subiendo fuerte
+        ny:h>=8&&h<12 }); } } }
+const FL=[['reg','Régimen BTC a favor'],['deep','Retroceso hasta la EMA 50'],['fast','Retroceso corto (≤ 8 velas)'],['vol','Volumen gatillo ≥ 1.5×'],['strong','EMA 50 subiendo fuerte'],['ny','Mañana NY']];
+const DIRS=[['all','Compra + venta'],['long','Solo compra'],['short','Solo venta']];
+const agg=(l,ex)=>{ const r=l.map(s=>s.x[ex]).filter(v=>v!=null); if(!r.length) return null; const n=r.length, tot=r.reduce((a,b)=>a+b,0); return {n,av:tot/n,win:r.filter(v=>v>0).length/n,tot}; };
+const fR=v=>(v>=0?'+':'')+v.toFixed(2), cR=v=>v>0.05?'g':v<-0.05?'r':'y', pc=v=>Math.round(v*100)+'%';
+const cell=a=>a?`<td>${a.n}</td><td class="${cR(a.av)}"><b>${fR(a.av)}</b></td><td>${pc(a.win)}</td>`:'<td>0</td><td>—</td><td>—</td>';
+function report(final){
+  const IS=SIG.filter(s=>s.ts<MID), OS=SIG.filter(s=>s.ts>=MID);
+  let h=`<div class="box">${INFO} · ${SIG.length} señales · ${TRIGS.map(([k,n])=>`${k}: ${SIG.filter(s=>s.tg===k).length}`).join(' · ')}</div>`;
+  h+=`<h3>1 · Gatillo × salida (sin filtros)</h3><div style="overflow-x:auto"><table><tr><th>Gatillo · salida</th><th>Ops año 1</th><th>R/op</th><th>Gana</th><th>Ops año 2</th><th>R/op</th><th>Gana</th></tr>`;
+  for(const [m,mn] of TRIGS){ h+=`<tr><td colspan="7" style="text-align:left;color:#93c5fd;font-weight:700;padding-top:9px">${mn}</td></tr>`;
+    for(const [x,xn] of EXS) h+=`<tr><td>   ${xn}</td>${cell(agg(IS.filter(s=>s.tg===m),m+x))}${cell(agg(OS.filter(s=>s.tg===m),m+x))}</tr>`; }
+  h+=`<tr><td colspan="7" style="text-align:left;color:#93c5fd;font-weight:700;padding-top:9px">Por dirección (gatillo T1 · salida X2)</td></tr>`;
+  for(const [d,dn] of DIRS.slice(1)) h+=`<tr><td>   ${dn}</td>${cell(agg(IS.filter(s=>s.tg==='T1'&&s.dir===d),'T1X2'))}${cell(agg(OS.filter(s=>s.tg==='T1'&&s.dir===d),'T1X2'))}</tr>`;
+  h+='</table></div>';
+  const T1=SIG.filter(s=>s.tg==='T1');
+  h+=`<h3>2 · ¿Qué aporta cada filtro? (T1 · X2 · los 2 años)</h3><div style="overflow-x:auto"><table><tr><th>Filtro</th><th>Ops con</th><th>R/op</th><th>Gana</th><th>Ops sin</th><th>R/op</th><th>Gana</th></tr>`+
+    FL.map(([k,n])=>`<tr><td>${n}</td>${cell(agg(T1.filter(s=>s[k]),'T1X2'))}${cell(agg(T1.filter(s=>!s[k]),'T1X2'))}</tr>`).join('')+'</table></div>';
+  if(!final){ $('outT').innerHTML=h+'<div class="mu">Las mejores combinaciones aparecen al terminar (o al detener).</div>'; return; }
+  const C=[]; for(let m=0;m<(1<<FL.length);m++){ const fs=FL.filter((f,i)=>m&(1<<i));
+    for(const [d,dn] of DIRS) for(const [tg,tn] of TRIGS){ const pass=s=>s.tg===tg&&(d==='all'||s.dir===d)&&fs.every(f=>s[f[0]]); const a1=IS.filter(pass), a2=OS.filter(pass); if(a1.length<30) continue;
+      for(const [x,xn] of EXS){ const k=tg+x, A=agg(a1,k); if(A&&A.n>=30) C.push({name:dn+' · '+tn+(fs.length?' · '+fs.map(f=>f[1]).join(' + '):' · sin filtros'),ex:k,exn:xn,A,B:agg(a2,k),pass}); } } }
+  C.sort((a,b)=>b.A.av-a.A.av); const top=C.slice(0,12);
+  h+=`<h3>3 · Las 12 mejores combinaciones (elegidas en el año 1, comprobadas en el año 2)</h3><div class="mu">Mínimo 30 operaciones en el año 1. Lo que cuenta es la columna del año 2. Salida: X1 2R · X2 ½ en 1R + EMA 21 · X3 solo EMA 21.</div><div style="overflow-x:auto"><table><tr><th>Combinación</th><th>Salida</th><th>Ops año 1</th><th>R/op</th><th>Ops año 2</th><th>R/op</th><th>Gana</th></tr>`+
+    top.map(c=>`<tr><td>${c.name}</td><td>${c.ex.slice(2)}</td><td>${c.A.n}</td><td class="${cR(c.A.av)}"><b>${fR(c.A.av)}</b></td><td>${c.B?c.B.n:0}</td><td class="${c.B?cR(c.B.av):''}"><b>${c.B?fR(c.B.av):'—'}</b></td><td>${c.B?pc(c.B.win):'—'}</td></tr>`).join('')+'</table></div>';
+  const best=top.find(c=>c.B&&c.B.n>=15);
+  if(best){ const Q={}; SIG.filter(best.pass).forEach(s=>{ const d=new Date(s.ts), q=d.getUTCFullYear()+' T'+(Math.floor(d.getUTCMonth()/3)+1); (Q[q]=Q[q]||[]).push(s); });
+    h+=`<h3>4 · La mejor combinación, trimestre por trimestre</h3><div class="mu">${best.name} · ${best.exn}</div><div style="overflow-x:auto"><table><tr><th>Trimestre</th><th>Ops</th><th>R/op</th><th>Gana</th><th>R total</th></tr>`+
+      Object.keys(Q).sort().map(q=>{ const a=agg(Q[q],best.ex); return a?`<tr><td>${q}</td>${cell(a)}<td class="${cR(a.tot)}">${fR(a.tot)}</td></tr>`:''; }).join('')+'</table></div>';
+    const v=best.B.av; h+=`<div class="box"><b>Resumen</b><br>Mejor del año 1: <b>${best.name}</b> · <b>${best.exn}</b><br>Año 1: ${fR(best.A.av)} R/op (${best.A.n} ops) · <b>Año 2 (comprobación): ${fR(v)} R/op</b> (${best.B.n} ops, gana ${pc(best.B.win)}) · R total año 2: <b>${fR(best.B.tot)} R</b><br>${v>=0.2?'<b class="g">✅ Tiene ventaja y se sostiene fuera de la muestra</b>':v>0.05?'<b class="y">≈ Ventaja pequeña fuera de la muestra</b>':'<b class="r">❌ La ventaja del año 1 no se sostuvo</b>'}<br><span class="mu">Comisión 0.10 % incluida. Toma captura de todas las tablas.</span></div>`; }
+  $('outT').innerHTML=h; }
+$('goT').onclick=async()=>{
+  $('goT').disabled=true; $('goT').textContent='Probando…'; SIG.length=0;
+  const tf=$('tfT').value, cap=200, end=Date.now(), start=end-730*864e5; MID=start+365*864e5;
+  try{ $('stT').textContent='Leyendo pares…'; const U=await universe(+$('npT').value);
+    $('stT').textContent='Leyendo el régimen de BTC…'; await loadReg(start);
+    STOP.t=false; $('stopT').classList.remove('hide');
+    for(let i=0;i<U.length;i++){ if(STOP.t) break; const sym=U[i];
+      try{ $('stT').textContent=`${sym} (${i+1}/${U.length}): descargando 2 años de velas ${tf}…`; $('pbT').style.width=(i/U.length*100)+'%';
+        const K=await hist(sym,tf,start-(tf==='1h'?12:3)*864e5,end); if(K.length<2000) continue;
+        $('stT').textContent=`${sym} (${i+1}/${U.length}): buscando retrocesos a las EMAs…`; await sleep(0);
+        const n0=SIG.length; testPair(sym,K,'long',cap); testPair(sym,K,'short',cap);
+        for(let q=SIG.length-1;q>=n0;q--) if(SIG[q].ts<start) SIG.splice(q,1);
+      }catch(e){ console.log(sym,e); }
+      INFO=`<b>${tf} · 2 años</b> · ${i+1}/${U.length} pares`; report(false); await sleep(30); }
+    $('pbT').style.width='100%'; $('stT').textContent=STOP.t?'⏹ Test detenido · los resultados son solo de los pares revisados (mira el recuadro de arriba).':'✅ Test terminado. Toma captura de todos los resultados.'; report(true);
+  }catch(e){ $('stT').textContent='❌ '+(e.message||e)+' · Ábrelo desde tu página de GitHub.'; }
+  $('goT').disabled=false; $('goT').textContent='▶ Repetir test'; $('stopT').classList.add('hide'); STOP.t=false; };
+</script></body></html>

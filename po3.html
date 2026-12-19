@@ -236,7 +236,7 @@ function cardHTML(c,i){ const e=c.en;
   ${(()=>{ const m=money(c); return `<div><span>💵 Ganancia en TP${m.est?' ~':''}</span><b class="g">+$${m.win.toFixed(2)}</b></div><div><span>💵 Pérdida en SL${m.est?' ~':''}</span><b class="r">−$${m.loss.toFixed(2)}</b></div>
   <div><span>Movimiento a TP</span><b class="g">${m.pw.toFixed(2)} %</b></div><div><span>Movimiento a SL</span><b class="r">${m.pl.toFixed(2)} %</b></div>
   <div style="grid-column:1/-1"><span>${m.est?'Estimado desde el precio actual (aún sin entrada)':'Posición desde la entrada'}</span><b>$${m.mg} × ${m.lv} = $${m.nt.toFixed(0)} · comisión ≈ $${m.fee.toFixed(2)}</b></div>`; })()}</div>
-  ${money(c).liq?`<div class="lq">⚠ El stop está a ${money(c).pl.toFixed(2)} %: con ${money(c).lv}x te liquidan antes (≈ ${(100/money(c).lv).toFixed(1)} %). Baja el apalancamiento.</div>`:''}
+  ${money(c).liq?`<div class="lq">⚠ El stop está a ${money(c).pl.toFixed(2)} %: con ${money(c).lv}x te liquidan antes (≈ ${(100/money(c).lv).toFixed(1)} %). <b>Usa máximo ${Math.max(1,Math.floor(90/money(c).pl))}x</b> para que el stop quepa sin liquidarte.</div>`:''}
   <div class="btns"><button class="sec" data-cp="${i}">📋 Copiar</button><button class="sec" data-dl="${i}">⬇ Imagen</button></div>`; }
 let LZ=null;
 // puntaje 0–100 para decidir rápido (se calcula con el momento del escaneo)
