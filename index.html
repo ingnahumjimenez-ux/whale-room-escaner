@@ -222,6 +222,13 @@ ul.warn li{margin:3px 0}
 .sesscard small{color:var(--mut);display:block}
 .badge-pin{background:#1e3a8a;color:#bfdbfe;font-weight:800;font-size:10px;border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:2px;border:1px solid #3b82f6}
 .badge-new{background:#facc15;color:#1a1300;font-weight:800;font-size:10px;border-radius:99px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+.st-trig-ok{background:#0d2818!important;color:#3fb950!important;border-color:#238636!important;animation:trigPulse 2s infinite}
+.st-trig-wait{background:#2a1f04!important;color:#d29922!important;border-color:#9e6a03!important}
+@keyframes trigPulse{0%,100%{box-shadow:0 0 0 0 rgba(63,185,80,.4)}50%{box-shadow:0 0 0 4px rgba(63,185,80,0)}}
+.trig-box{margin:0 10px 8px;padding:6px 10px;border-radius:8px;font-size:11.5px;line-height:1.5}
+.trig-box.trig-ok{background:#0d2818;border:1px solid #238636}
+.trig-box.trig-wait{background:#1c1500;border:1px solid #9e6a03}
+.card:has(.st-trig-ok){border-color:#238636;box-shadow:0 0 0 1px #23863666 inset}
 .toast{position:fixed;right:16px;bottom:16px;z-index:40;max-width:360px;background:#0f2a18;border:1px solid #16a34a;color:#dcfce7;border-radius:12px;padding:12px 14px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:none}
 .toast b{display:block;margin-bottom:4px;font-size:14px}
 .switch{display:flex;align-items:center;gap:8px;font-weight:600}
@@ -813,6 +820,7 @@ body.fabs-open #tfFab{opacity:1;pointer-events:auto;transform:none}
       <button id="oneBtn" class="ghost" title="Analizar símbolo">🔍 Símbolo</button>
       <div class="progress"><div id="bar"></div></div>
     </div>
+    <div id="trigBar" style="display:none;font-size:12px;padding:4px 10px;margin-top:6px;border-radius:8px;background:#121722;border:1px solid var(--line);color:var(--mut)">🎯 Gatillo: <b id="trigLabel" style="color:var(--txt)">—</b></div>
     <div id="status">Listo.</div>
     <div id="v3Snap"></div>
   </div>
@@ -1111,6 +1119,7 @@ const ENDPOINTS = {
 };
 const STABLES = new Set(['USDC','BUSD','TUSD','FDUSD','USDP','DAI','EUR','GBP','AEUR','USDE','PYUSD','XUSD','USD1','BFUSD','EURI','TRY','BRL','UST','USTC','PAXG','WBTC','WBETH','BETH']);
 const TF_LABEL = {'15m':'15M','30m':'30M','1h':'1H','2h':'2H','4h':'4H','6h':'6H','8h':'8H','12h':'12H','1d':'1D','3d':'3D','1w':'1W'};
+const TF_TRIG = {'1w':'1d','3d':'12h','1d':'6h','12h':'4h','8h':'2h','6h':'2h','4h':'1h','2h':'30m','1h':'15m','30m':'5m','15m':'5m','5m':'1m'};
 const CONCURRENCY = 6;
 
 let state = { running:false, abort:false, results:[], sigId:0, cfg:null, liqOn:true, liqThr:0.9,
@@ -1432,8 +1441,8 @@ function analyze(symbol, K, cfg, vol){
   if(rr[0].rr<1) warns.push(`T1 tiene R:R ${rr[0].rr.toFixed(2)} (<1): se alcanza fácil, pero no compensa el riesgo por sí solo.`);
   if(close<e20[last] && e20[last]<e50[last]) warns.push(cfg.dir==='short' ? 'Venta contra la tendencia de corto plazo (EMA20 > EMA50): riesgo de vender en plena subida.' : 'Compra contra la tendencia de corto plazo (EMA20 < EMA50): riesgo de "atrapar un cuchillo que cae".');
   if(close<e200[last]) warns.push(cfg.dir==='short' ? 'El precio está encima de la EMA200: el contexto de largo plazo no es bajista.' : 'El precio está debajo de la EMA200: el contexto de largo plazo no es alcista.');
-  warns.push(`Al stop: −${stopPct.toFixed(1)} % del precio = −${(stopPct*minLev).toFixed(0)} % del margen a ${minLev}x y −${(stopPct*maxLev).toFixed(0)} % a ${maxLev}x.`);
-  if(stopPct>12) warns.push('Stop muy amplio (>12 %): reduce el apalancamiento o el tamaño de la posición.');
+  warns.push(`Al stop: −${stopPct.toFixed(1)} % del precio = −${(stopPct*minLev).toFixed(0)} % del margen a ${minLev}x y −${(stopPct*maxLev).toFixed(0)} % a ${maxLev}x. Apalancamiento recomendado: ${levTxt}.`);
+  if(stopPct>12){ const safeLev=Math.max(1,Math.floor(90/stopPct)); warns.push(`Stop muy amplio (>12 %): usa máximo ${safeLev}x para que el stop quepa sin liquidarte.`); }
   const extN=rr.filter(t=>t.ext).length;
   if(extN) warns.push(`${extN} objetivo(s) proyectado(s) sin ${cfg.dir==='short'?'soporte':'resistencia'} histórica (marcados "ext").`);
   if(hasFVG && fvg.filled>0.7) warns.push(`El FVG ya está mitigado en ${(fvg.filled*100).toFixed(0)} %, así que es más débil.`);
@@ -1840,6 +1849,50 @@ function signalStatus(r){
   return {code:'late', price:close, riskPct:risk2/close*100, rrNow};
 }
 function statusBadge(st){ const i=ST_INFO[st.code]; return `<span class="st ${i.c}">${i.t}</span>`; }
+
+/* ===================== GATILLO MULTI-TF (÷4) ===================== */
+function detectTrigger(Kt, r){
+  /* Kt = velas de la temporalidad gatillo (últimas 10)
+     r  = resultado del análisis principal
+     Busca en las últimas 5 velas:
+       1. Envolvente (engulfing) en la dirección de la señal
+       2. Mecha de rechazo ≥ 60% del rango
+       3. Cierre por encima/debajo del nivel de entrada */
+  if(!Kt||Kt.length<3) return {ok:false};
+  const isLong = r.dir!=='short';
+  const entry  = isLong ? r.entryHigh : r.entryLow;
+  const last5  = Kt.slice(-5);
+  let best = null;
+
+  for(let i=last5.length-1; i>=1; i--){
+    const c = last5[i], p = last5[i-1];
+    const body = Math.abs(c.c - c.o);
+    const range = c.h - c.l;
+    const ago = last5.length - 1 - i;
+    const pats = [];
+
+    /* 1. Engulfing */
+    if(isLong && c.c > c.o && c.c > p.o && c.o < p.c) pats.push('Envolvente alcista');
+    if(!isLong && c.c < c.o && c.c < p.o && c.o > p.c) pats.push('Envolvente bajista');
+
+    /* 2. Mecha de rechazo */
+    if(range > 0){
+      const wickBot = Math.min(c.o,c.c) - c.l;
+      const wickTop = c.h - Math.max(c.o,c.c);
+      if(isLong && wickBot/range >= 0.6) pats.push('Mecha de rechazo');
+      if(!isLong && wickTop/range >= 0.6) pats.push('Mecha de rechazo');
+    }
+
+    /* 3. Cierre sobre/bajo entrada */
+    const closeOk = isLong ? c.c <= entry * 1.003 : c.c >= entry * 0.997;
+    if(closeOk && body > 0) pats.push('Cierre en zona');
+
+    if(pats.length && !best){
+      best = {ok:true, pat:pats[0], ago, t:c.t, all:pats};
+    }
+  }
+  return best || {ok:false};
+}
 function lateNote(r,st){
   if(st.code!=='late') return '';
   const t1=st.rrNow[0], t4=st.rrNow[3];
@@ -2374,7 +2427,8 @@ function cardHTML(r){
   <div class="cbody">
     <div class="row"><span class="sym"><span class="st" style="background:${r.dir==='short'?'#7f1d1d':'#14532d'};color:${r.dir==='short'?'#fecaca':'#bbf7d0'};margin-right:6px;vertical-align:2px">${r.dir==='short'?'SHORT':'LONG'}</span>${r.symbol.replace('USDT','')}<span style="color:var(--mut);font-weight:400">/USDT · ${TF_LABEL[r.tf]}</span></span>
       <span class="scorebox"><span class="score" style="background:${scoreColor(r.score)}">${r.score}/100</span>${r.ctxAdj?`<span class="scoreadj">base ${r.baseScore} · ${r.ctxAdj>0?'+':'−'}${Math.abs(r.ctxAdj)}</span>`:''}</span></div>
-    <div class="row cmeta"><span class="cses">${statusBadge(r.st)}${r.session?`<span class="sesn">🕒 ${r.session}</span>`:''}${r.pinned?'<span class="badge-pin">📌 Fijo</span>':''}${r.isNew?'<span class="badge-new">NUEVA</span>':''}${r.at?`<span class="sesn">🕘 ${SNAP.hora(r.at)}</span>`:''}</span>${starBtnHTML(r,'data-act="star"')}</div>
+    <div class="row cmeta"><span class="cses">${statusBadge(r.st)}${r.trig?`<span class="st ${r.trig.ok?'st-trig-ok':'st-trig-wait'}">${r.trig.ok?'✅':'⏳'} ${(r.trigTF||'').toUpperCase()}${r.trig.ok?' ✓':''}</span>`:'' }${r.session?`<span class="sesn">🕒 ${r.session}</span>`:''}${r.pinned?'<span class="badge-pin">📌 Fijo</span>':''}${r.isNew?'<span class="badge-new">NUEVA</span>':''}${r.at?`<span class="sesn">🕘 ${SNAP.hora(r.at)}</span>`:''}</span>${starBtnHTML(r,'data-act="star"')}</div>
+    ${r.trig&&r.trig.ok?`<div class="trig-box trig-ok"><b style="color:#3fb950">✅ Gatillo ${(r.trigTF||'').toUpperCase()} confirmado</b><br><span style="color:#8b949e"><b style="color:#c9d1d9">${r.trig.pat}</b> · hace ${r.trig.ago} vela(s)</span></div>`:''}${r.trig&&!r.trig.ok&&r.trigTF?`<div class="trig-box trig-wait"><b style="color:#d29922">⏳ Esperando gatillo ${(r.trigTF||'').toUpperCase()}</b><br><span style="color:#8b949e">Buscando: envolvente, rechazo o cierre en zona</span></div>`:''}
     ${lateNote(r,r.st)}
     <div class="ctxline">${cardCtxRow(r).replace('>₿ BTC ','>₿ ')}
     <div class="tags row1">
@@ -3197,6 +3251,9 @@ async function analyzePinned(cfg, uni, sessionName){
       const r=bestOf(rs);
       r.pinned=true;
       r.meetsFilters = r.score>=cfg.minScore && r.cores>=cfg.minCores && (cfg.dir==='both'||cfg.dir===r.dir);
+      /* Gatillo en TF menor (pinned) */
+      const trigTF=TF_TRIG[cfg.tf];
+      if(trigTF){ try{ const Kt=await getKlines(cfg.market,sym,trigTF,10); r.trig=detectTrigger(Kt,r); r.trigTF=trigTF; }catch(e){ r.trig={ok:false}; r.trigTF=trigTF; } }
       r.id=++state.sigId; r.session=sessionName; state.results.push(r); renderResults();
     }catch(e){}
   }
@@ -3222,6 +3279,8 @@ async function scanAll(opts={}){
       uni=await getUniverse('spot',cfg.minVol);
     }
     setStatus(`${uni.length} pares con volumen ≥ ${fmtVol(cfg.minVol)}. Analizando…`); state._np=uni.length;
+    /* mostrar barra gatillo */
+    const _trigTF=TF_TRIG[cfg.tf]; if(_trigTF){ $('trigBar').style.display='block'; $('trigLabel').textContent=`${cfg.tf.toUpperCase()} → ${_trigTF.toUpperCase()}`; } else { $('trigBar').style.display='none'; }
     let done=0, errors=0, idx=0;
     const worker=async()=>{
       while(idx<uni.length && !state.abort){
@@ -3232,7 +3291,12 @@ async function scanAll(opts={}){
           if(cfg.closedOnly) K=K.slice(0,-1);
           for(const dir of dirsOf(cfg)){
             const r=analyzeDir(u.symbol,K,cfg,u.vol,dir);
-            if(r){ r.id=++state.sigId; r.session=sessionName; r.at=state._ts; state.results.push(r); renderResults(); }
+            if(r){
+              /* Gatillo en TF menor */
+              const trigTF=TF_TRIG[cfg.tf];
+              if(trigTF){ try{ const Kt=await getKlines(cfg.market,u.symbol,trigTF,10); r.trig=detectTrigger(Kt,r); r.trigTF=trigTF; }catch(e){ r.trig={ok:false}; r.trigTF=trigTF; } }
+              r.id=++state.sigId; r.session=sessionName; r.at=state._ts; state.results.push(r); renderResults();
+            }
           }
         }catch(e){ errors++; }
         done++;
@@ -3244,7 +3308,8 @@ async function scanAll(opts={}){
     await analyzePinned(cfg, uni, sessionName);
     await Promise.all(Array.from({length:CONCURRENCY},worker));
     if(!state.abort && state.results.length) await enrichContext(cfg);
-    setStatus(`${state.abort?'Detenido':'Terminado'}: ${state.results.length} setup(s) similares de ${done} pares (${TF_LABEL[cfg.tf]}).`);
+    const _tTF=TF_TRIG[cfg.tf]; const _trigConf=_tTF?state.results.filter(r=>r.trig&&r.trig.ok).length:0;
+    setStatus(`${state.abort?'Detenido':'Terminado'}: ${state.results.length} setup(s) de ${done} pares (${TF_LABEL[cfg.tf]})${_tTF?' · 🎯 '+_trigConf+' con gatillo '+_tTF.toUpperCase():''}`);
   }catch(e){
     showNetError(e);
   }finally{
@@ -3267,6 +3332,9 @@ async function scanOne(){
     if(cfg.closedOnly) K=K.slice(0,-1);
     const rs=dirsOf(cfg).map(dir=>analyzeDir(s,K,cfg,0,dir)).filter(Boolean);
     if(!rs.length){ setStatus(`${s}: no hay suficientes datos.`); return; }
+    /* Gatillo en TF menor (scanOne) */
+    const trigTF=TF_TRIG[cfg.tf];
+    if(trigTF){ let Kt; try{ Kt=await getKlines(cfg.market,s,trigTF,10); }catch(e){} for(const r of rs){ r.trig=Kt?detectTrigger(Kt,r):{ok:false}; r.trigTF=trigTF; } }
     state.results=state.results.filter(x=>x.symbol!==s);
     rs.sort((a,b)=>b.score-a.score);
     state.results.forEach(x=>{ if(x.manual) delete x.manual; });
